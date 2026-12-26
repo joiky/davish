@@ -314,6 +314,22 @@ describe('startup view', () => {
   })
 })
 
+describe('autoUpdate', () => {
+  it('checks for updates only when enabled', () => {
+    expect(settings.autoUpdate).toBe(false)
+    settings.set('autoUpdate', true)
+    expect(settings.autoUpdate).toBe(true)
+    settings.set('autoUpdate', false)
+    expect(settings.autoUpdate).toBe(false)
+  })
+
+  it.each([undefined, null, 'true', 1])('stays off for a stored value of %j', (value) => {
+    settings.set('autoUpdate', value as unknown as boolean)
+    expect(settings.autoUpdate).toBe(false)
+    settings.set('autoUpdate', false)
+  })
+})
+
 describe('sudoPrompt', () => {
   it('asks for sudo passwords unless turned off, as before the switch (#284)', () => {
     expect(settings.sudoPrompt).toBe(true)

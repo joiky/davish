@@ -9,7 +9,7 @@ Davish chạy đầy đủ mà không cần tài khoản. Tài khoản và đồ
 Mọi thứ nằm trên máy bạn. Davish chỉ nói chuyện với:
 
 - **Server của chính bạn**, qua SSH và SFTP, từ máy này. Không cài gì lên server.
-- **GitHub, để kiểm tra bản mới** (`api.github.com`, và máy chủ tải của GitHub khi bạn cài bản mới). Tắt ở Cài đặt → Về Davish → **Tự kiểm tra bản mới**. Trước khi cài, Davish kiểm tra file tải về với danh sách checksum được ký bằng khóa của dự án.
+- **GitHub, để kiểm tra bản mới** (`api.github.com`, và máy chủ tải của GitHub khi bạn cài bản mới). Tính năng tự kiểm tra mặc định tắt. Bạn có thể bật ở Cài đặt → Về Davish → **Tự kiểm tra bản mới** hoặc kiểm tra thủ công từ menu. Trước khi cài, Davish kiểm tra file tải về với danh sách checksum được ký bằng khóa của dự án.
 - **github.com, để lấy ảnh đại diện**, chỉ khi bạn thêm tài khoản GitHub trong app Git.
 
 Chỉ vậy thôi: không telemetry, không thống kê, không gì gửi tới davish.app. Thông tin server nằm trong thư mục dữ liệu; mật khẩu, passphrase và bí mật của khóa app nằm trong keychain của hệ thống.

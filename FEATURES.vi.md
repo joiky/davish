@@ -370,7 +370,7 @@ Touch ID hoặc mật khẩu riêng che mọi thứ khi bạn rời máy. Đặt
 
 ## Cập nhật
 
-Davish tìm bản mới trên GitHub lúc mở và mỗi 6 giờ (tắt được trong Cài đặt, vẫn kiểm tra tay được từ menu). Có bản mới thì hiện những gì thay đổi, kèm **Cập nhật**, **Để sau** và **Bỏ qua bản này**. Cập nhật tải đúng bản cho máy bạn, đối chiếu với danh sách checksum được ký bằng khóa phát hành của Davish, thay bản đang chạy rồi khởi động lại. Không phải gỡ hay cài lại; bản cũ được giữ tới lần mở sau phòng khi bản mới không chạy. Chuột phải icon trên Dock để mở, giữ trên Dock hoặc đóng, như macOS.
+Bạn có thể kiểm tra bản mới từ menu. Tính năng tự kiểm tra mặc định tắt. Bật **Cài đặt → Về Davish → Tự kiểm tra bản mới** để Davish tìm bản mới trên GitHub lúc mở và mỗi 6 giờ. Có bản mới thì hiện những gì thay đổi, kèm **Cập nhật**, **Để sau** và **Bỏ qua bản này**. Cập nhật tải đúng bản cho máy bạn, đối chiếu với danh sách checksum được ký bằng khóa phát hành của Davish, thay bản đang chạy rồi khởi động lại. Không phải gỡ hay cài lại; bản cũ được giữ tới lần mở sau phòng khi bản mới không chạy. Chuột phải icon trên Dock để mở, giữ trên Dock hoặc đóng, như macOS.
 
 ## Trên điện thoại (Android và iPhone, bản xem trước)
 

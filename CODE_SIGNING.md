@@ -14,7 +14,7 @@ What protects you instead:
 
 Davish connects to the servers you add, over SSH. Everything it does on a server, including the web pages shown in its built-in browser, goes through that SSH connection. It does not collect usage data, telemetry or crash reports.
 
-The one other connection is the **update check**: a request to `api.github.com` at startup and every 6 hours to look for a new version, and the download from GitHub Releases when you choose to update. No user or device identifier is sent. Turn it off with Settings → General → Check for new versions; a manual check is still available in the menu.
+**Automatic update checks** are off by default. If you turn on **Settings → About Davish → Check for new versions**, Davish asks `api.github.com` at startup and every 6 hours. You can also check manually from the menu. Davish sends no user or device identifier and downloads a release only when you choose to update.
 
 This program will not transfer any other information to other networked systems unless specifically requested by the user or the person installing or operating it.
 

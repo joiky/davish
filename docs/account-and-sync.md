@@ -9,7 +9,7 @@ Davish works fully without an account. The account and sync are optional, in bet
 Everything stays on your computer. Davish talks to:
 
 - **Your own servers**, over SSH and SFTP, from this computer. Nothing is installed on them.
-- **GitHub, to check for a new version** (`api.github.com`, and GitHub's download servers when you install one). Turn it off in Settings → About → **Check for new versions**. Before installing, Davish checks the download against a checksum list signed with the project's key.
+- **GitHub, to check for a new version** (`api.github.com`, and GitHub's download servers when you install one). Automatic checks are off by default. You can enable them in Settings → About Davish → **Check for new versions** or check manually from the menu. Before installing, Davish checks the download against a checksum list signed with the project's key.
 - **github.com, for profile pictures**, only if you add a GitHub account in the Git app.
 
 That is all: no telemetry, no analytics, and nothing goes to davish.app. Server details live in your data folder; passwords, passphrases and the app lock's secrets live in the system keychain.

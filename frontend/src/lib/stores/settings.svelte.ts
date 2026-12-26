@@ -321,7 +321,7 @@ const defaults: SettingsData = {
   lockAfter: 15,
   sudoForgetAfter: 15,
   sudoPrompt: true,
-  autoUpdate: true,
+  autoUpdate: false,
   gitAvatars: false,
   syncBeta: false,
 }
@@ -689,7 +689,7 @@ class Settings {
 
   /** Look for a new Davish on GitHub on its own (ADR 0009). */
   get autoUpdate() {
-    return this.#data.autoUpdate !== false
+    return this.#data.autoUpdate === true
   }
 
   /**
