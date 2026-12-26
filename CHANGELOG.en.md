@@ -13,12 +13,16 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 - **Servers widget**: a new widget lists every server in the menu's order, each as a monogram on its own color with its connection dot, the one in use ringed. Click one to switch to it; the rest open in the server switcher. Small is one row of monograms, medium adds names. It reads nothing from the servers.
 
 ### Changed
+- **Moving and resizing windows** is smoother, including when the Terminal is busy. The Dock also magnifies without shifting the desktop layout. The Terminal fits its grid to the final size on release.
+- **Terminal and Logs** pace bursts of output and stop waking up when idle. Hidden tabs and charts keep their data without redrawing on every update.
 - **Automatic update checks** are off by default. Saved preferences are respected, and you can still check for updates manually.
 - **The server column is a drawer at the screen's edge**: in place of a column of dots always on screen, a small handle (with an orange dot for an unread warning); a click slides the list of servers out with it, and another click, a click elsewhere or Esc puts it away. Drag the handle up or down, or to the right edge, and it stays there; with the Dock on the left it starts on the right. The list is as tall as its servers, the server in front is clearly marked, and no tooltip covers the names. It loads only when turned on.
 - **Opening one more Terminal tab when the server is at its session limit**: a server allows a fixed number of sessions per connection (sshd's `MaxSessions`, 10 by default). A new tab used to say it could not open a session, as if the connection had dropped; Davish now says why and lists the Terminal tabs open on that server, in every window, to close one, and the new tab opens once there is room. Logs and the other apps name this error too.
 - **The server tile in the Dock** now shows the monogram of the server in use on its own color, instead of the same icon as the All servers app. Right-click it and choose **Remove from Dock**, or turn it off in Settings → Dock; the server menu and its shortcut still switch servers.
 
 ### Fixed
+- **Quick window drags** keep the full movement even when you release before the next frame. Cancelling a drag restores the original position.
+- **Logs** keeps early lines from simultaneously opened streams in the right window.
 - **Terminal on macOS** no longer drops letters when you press the next key before releasing the previous one.
 - **No `sudo` typed when you log in as root** (#596): the buttons in Packages, those that install a missing tool (Docker, nginx, certbot…) and the package update on several servers use the command without `sudo` for a root login, so it works on a server that has no `sudo`. Thanks @veneamin-hermes.
 - **Installing with Homebrew no longer warns that `postflight` is deprecated** (#583): the cask uses Homebrew's newer `postflight_steps` to clear the unsigned app's quarantine flag.

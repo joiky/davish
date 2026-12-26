@@ -24,6 +24,7 @@
   import { pullToRefresh } from './pull'
   import Icon from './Icon.svelte'
   import { sidebarWidth, splitRatio, storedRatio, storedSidebar } from './split'
+  import { horizontalGrip } from './horizontalGrip'
 
   // The Finder layout of Services and Docker: filters in a translucent
   // sidebar, then a toolbar with search over a list and its detail.
@@ -139,8 +140,10 @@
   let listEl = $state<HTMLDivElement>()
   let dragging = $state<Edge | null>(null)
 
-  function moveTo(edge: Edge, x: number) {
-    const box = (edge === 'side' ? shell : split)?.getBoundingClientRect()
+  const grip = horizontalGrip()
+  const bounds = (edge: Edge) => (edge === 'side' ? shell : split)?.getBoundingClientRect()
+
+  function moveTo(edge: Edge, x: number, box = bounds(edge)) {
     if (!box) return
     const offset = lang === 'ar' ? box.right - x : x - box.left
     if (edge === 'side') sideW = sidebarWidth(offset) ?? sideW
@@ -153,20 +156,21 @@
   }
 
   function ondown(e: PointerEvent, edge: Edge) {
-    if (e.button !== 0) return
-    e.preventDefault()
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    dragging = edge
-  }
-
-  function onmove(e: PointerEvent) {
-    if (dragging) moveTo(dragging, e.clientX)
-  }
-
-  function onup() {
-    if (!dragging) return
-    keep(dragging)
-    dragging = null
+    grip(e, () => {
+      const box = bounds(edge)
+      if (!box) return
+      const start = edge === 'side' ? sideW : ratio
+      dragging = edge
+      return {
+        move: (x) => moveTo(edge, x, box),
+        finish(cancelled) {
+          dragging = null
+          if (!cancelled) keep(edge)
+          else if (edge === 'side') sideW = start
+          else ratio = start
+        },
+      }
+    })
   }
 
   function onkey(e: KeyboardEvent, edge: Edge) {
@@ -326,9 +330,6 @@
     title={label}
     tabindex="0"
     onpointerdown={(e) => ondown(e, edge)}
-    onpointermove={onmove}
-    onpointerup={onup}
-    onpointercancel={onup}
     ondblclick={() => reset(edge)}
     onkeydown={(e) => onkey(e, edge)}
   ></div>
@@ -589,6 +590,7 @@
 
   /* A wide grab area over the list's border, which lights up while held. */
   .resizer {
+    touch-action: none;
     position: relative;
     z-index: 1;
     flex: none;

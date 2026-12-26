@@ -3,6 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { append, filterLines, normalize, sameSource, targetProblem } from './buffer'
 
 describe('append', () => {
+  it('retains a bounded snapshot without concatenating the expired rows', () => {
+    const old = ['one', 'two', 'three']
+    const next = ['four', 'five']
+    expect(append(old, next, 3)).toEqual(['three', 'four', 'five'])
+    expect(append(old, next, 0)).toEqual([])
+    expect(append(old, next, 1)).toEqual(['five'])
+    expect(old).toEqual(['one', 'two', 'three'])
+    expect(next).toEqual(['four', 'five'])
+  })
+
   it('keeps the newest lines up to the cap', () => {
     expect(append(['a', 'b'], ['c'], 5)).toEqual(['a', 'b', 'c'])
     expect(append(['a', 'b', 'c'], ['d', 'e', 'f'], 4)).toEqual(['c', 'd', 'e', 'f'])

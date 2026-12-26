@@ -15,6 +15,34 @@ export type StateFilter = (typeof STATE_FILTERS)[number]
 
 const key = (s: string | undefined) => (s ?? '').trim().toLowerCase()
 
+/** Slide only the slots of the dragged row's folder. The stored list can
+ * interleave folders. Leave all other rows in place, even their first one. */
+export function moveServer<T extends { id: string; group?: string }>(
+  rows: readonly T[],
+  id: string,
+  over: string,
+): T[] | null {
+  if (id === over) return null
+  const from = rows.findIndex((row) => row.id === id)
+  const to = rows.findIndex((row) => row.id === over)
+  const dragged = rows[from]
+  const target = rows[to]
+  if (!dragged || !target || key(dragged.group) !== key(target.group)) return null
+  const group = key(dragged.group)
+  const next = [...rows]
+  const step = from < to ? 1 : -1
+  let slot = from
+  for (let i = from + step; i !== to + step; i += step) {
+    const row = rows[i]
+    if (row && key(row.group) === group) {
+      next[slot] = row
+      slot = i
+    }
+  }
+  next[to] = dragged
+  return next
+}
+
 /** The state bucket of a server: connecting and reconnecting count as not connected yet. */
 export function stateOf(state: string): Exclude<StateFilter, 'all'> {
   return state === 'connected' ? 'connected' : state === 'failed' ? 'failed' : 'disconnected'

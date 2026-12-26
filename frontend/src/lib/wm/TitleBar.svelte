@@ -83,6 +83,7 @@
 <style>
   .titlebar {
     height: var(--window-titlebar-h);
+    touch-action: none;
     flex-shrink: 0;
     display: flex;
     align-items: center;

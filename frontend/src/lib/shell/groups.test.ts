@@ -5,12 +5,38 @@ import {
   displayOrder,
   groupNames,
   matches,
+  moveServer,
   sections,
   stateOf,
   tagNames,
   ungroupedCount,
   type Listed,
 } from './groups'
+
+describe('moveServer', () => {
+  const list = [
+    { id: 'one', group: 'Work' },
+    { id: 'other', group: 'Home' },
+    { id: 'two', group: ' work ' },
+    { id: 'three', group: 'work' },
+  ]
+
+  it('moves the same objects within a folder in either direction', () => {
+    const next = moveServer(list, 'one', 'three')
+    expect(next?.map((s) => s.id)).toEqual(['two', 'other', 'three', 'one'])
+    expect(next?.[3]).toBe(list[0])
+    expect(moveServer(next ?? [], 'one', 'other')).toBeNull()
+    expect(moveServer(list, 'three', 'one')?.[0]).toBe(list[3])
+    expect(list[0]?.id).toBe('one')
+  })
+
+  it('ignores foreign folders, no-ops and rows removed during a drag', () => {
+    expect(moveServer(list, 'one', 'other')).toBeNull()
+    expect(moveServer(list, 'one', 'one')).toBeNull()
+    expect(moveServer(list, 'gone', 'two')).toBeNull()
+    expect(moveServer(list, 'two', 'gone')).toBeNull()
+  })
+})
 
 const s = (group: string | undefined, tag?: string, state = 'connected'): Listed => ({
   group,

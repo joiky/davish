@@ -8,6 +8,8 @@ export interface WindowContext {
   readonly theme: 'light' | 'dark'
   /** On screen right now: not minimized, on the active server, app not hidden. Pollers stop when false. */
   readonly showing: boolean
+  /** The frame is changing size. Expensive grids can wait for the final dimensions. */
+  readonly resizing: boolean
   startDrag(e: PointerEvent): void
   toggleMaximize(e: MouseEvent): void
 }

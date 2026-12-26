@@ -66,9 +66,9 @@ export class WindowManager {
   area = $state<Rect>({ x: 0, y: 30, w: 1280, h: 670 })
   /** Everything under the menu bar, the Dock's place included: windows may go under it. */
   screen = $state<Rect>({ x: 0, y: 30, w: 1280, h: 670 })
-  snapPreview = $state<Rect | null>(null)
+  snapPreview = $state.raw<Rect | null>(null)
   /** The outline that follows the pointer in the outline drag mode, until the window is put there. */
-  dragOutline = $state<Rect | null>(null)
+  dragOutline = $state.raw<Rect | null>(null)
   /** True while a window is dragged in the simple mode: the desktop paints its light look. */
   dragLite = $state(false)
 
@@ -141,12 +141,9 @@ export class WindowManager {
     for (const l of this.layoutOf(serverID)) {
       const o = options(l.appId)
       if (!o || (this.isOpen(l.appId, serverID) && !this.#many(l.appId))) continue
-      const w = this.open(l.appId, serverID, o)
-      w.rect = fitRect(l.rect, this.area)
-      if (w.rect.w !== l.rect.w || w.rect.h !== l.rect.h) w.wanted = { ...l.rect }
-      else delete w.wanted
-      w.snap = l.snap
-      w.minimized = l.minimized
+      // Restore directly at the saved position. Cascading and saving each
+      // partial layout would rewrite the whole workspace once per window.
+      this.#create(l.appId, serverID, o, l)
       n++
     }
     this.#saveLayout(serverID)
@@ -244,12 +241,18 @@ export class WindowManager {
    * this workspace at the exact same spot.
    */
   open(appId: string, serverID: string, opts: OpenOptions): WindowState {
-    const saved = this.#saved[`${serverID}/${appId}`] ?? this.#saved[appId]
+    const w = this.#create(appId, serverID, opts)
+    this.#saveLayout(serverID)
+    return w
+  }
+
+  #create(appId: string, serverID: string, opts: OpenOptions, layout?: LayoutWindow): WindowState {
+    const saved = layout ?? this.#saved[`${serverID}/${appId}`] ?? this.#saved[appId]
     const wanted = saved ? { ...saved.rect } : undefined
     let rect = fitRect(wanted ?? this.#defaultRect(opts), this.area)
     const taken = (r: Rect) =>
-      this.visible(serverID).some((w) => w.rect.x === r.x && w.rect.y === r.y)
-    for (let i = 0; i < 10 && taken(rect); i++) {
+      this.windows.some((w) => w.serverID === serverID && w.rect.x === r.x && w.rect.y === r.y)
+    for (let i = 0; !layout && i < 10 && taken(rect); i++) {
       rect = fitRect({ ...rect, x: rect.x + CASCADE, y: rect.y + CASCADE }, this.area)
     }
     const seq = this.#freeSeq(appId, serverID)
@@ -262,7 +265,7 @@ export class WindowManager {
       seq,
       rect,
       z: this.#topZ() + 1,
-      minimized: false,
+      minimized: layout?.minimized ?? false,
       snap: saved?.snap ?? null,
       animating: false,
     }
@@ -270,7 +273,6 @@ export class WindowManager {
     // it keeps the size it wanted for when there is room again.
     if (wanted && (wanted.w !== rect.w || wanted.h !== rect.h)) win.wanted = wanted
     this.windows.push(win)
-    this.#saveLayout(serverID)
     // The pushed object is wrapped in a proxy; hand back that one, so changes
     // made through it show.
     return this.windows[this.windows.length - 1] ?? win
@@ -303,9 +305,10 @@ export class WindowManager {
     if (!force && this.#guards[id]?.() === false) return
     delete this.#guards[id]
     const w = this.#get(id)
-    if (w) this.#remember(w)
+    if (!w) return
+    this.#stopAnimation(w)
     this.windows = this.windows.filter((w) => w.id !== id)
-    if (w) this.#saveLayout(w.serverID)
+    this.#remember(w)
   }
 
   /** Lets an app veto closing its window: guard returns false to keep it. */
@@ -319,10 +322,11 @@ export class WindowManager {
   focus(id: string) {
     const w = this.#get(id)
     if (!w) return
-    const changed = w.minimized || w.z !== this.#topZ()
+    const top = this.#topZ()
+    if (!w.minimized && w.z === top) return
     w.minimized = false
-    if (w.z !== this.#topZ()) w.z = this.#topZ() + 1
-    if (changed) this.#saveLayout(w.serverID)
+    if (w.z !== top) w.z = top + 1
+    this.#saveLayout(w.serverID)
   }
 
   minimize(id: string) {
@@ -345,19 +349,23 @@ export class WindowManager {
     w.animating = true
     this.#remember(w)
     clearTimeout(this.#animTimers[id])
-    this.#animTimers[id] = setTimeout(() => {
-      const cur = this.#get(id)
-      if (cur) cur.animating = false
-    }, ANIMATION_MS)
+    this.#animTimers[id] = setTimeout(() => this.#stopAnimation(w), ANIMATION_MS)
+  }
+
+  #stopAnimation(w: WindowState) {
+    clearTimeout(this.#animTimers[w.id])
+    delete this.#animTimers[w.id]
+    w.animating = false
   }
 
   /** Leaves snap/maximize keeping the current frame, e.g. before a resize. */
   unsnapInPlace(id: string) {
     const w = this.#get(id)
-    if (!w?.snap) return
+    if (!w) return
+    this.#stopAnimation(w)
+    if (!w.snap) return
     w.rect = this.frame(w)
     w.snap = null
-    w.animating = false
   }
 
   setRect(id: string, rect: Rect) {
@@ -380,12 +388,13 @@ export class WindowManager {
    */
   unsnapForDrag(id: string, px: number): Rect | undefined {
     const w = this.#get(id)
-    if (!w?.snap) return w?.rect
+    if (!w) return
+    this.#stopAnimation(w)
     const f = this.frame(w)
+    if (!w.snap) return f
     const ratio = (px - f.x) / f.w
     w.rect = { ...w.rect, x: Math.round(px - w.rect.w * ratio), y: f.y }
     w.snap = null
-    w.animating = false
     return w.rect
   }
 

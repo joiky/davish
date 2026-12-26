@@ -9,7 +9,7 @@
   import TagChip from '../ui/TagChip.svelte'
   import Popover from './Popover.svelte'
   import { activeFilter, matchesTag, tagGroups } from './tags'
-  import { displayOrder, groupNames, sections } from './groups'
+  import { displayOrder, groupNames, moveServer, sections } from './groups'
   import { SvelteSet } from 'svelte/reactivity'
   import { load, save } from '../stores/persist'
 
@@ -69,17 +69,11 @@
 
   // Native drag and drop reorders the list; the new order is saved on drop.
   function dragOver(e: DragEvent, overId: string) {
-    if (!dragging || dragging === overId) return
-    // Rows only move inside their own folder; the folders keep their order.
-    const dragged = servers.list.find((s) => s.id === dragging)
-    const over = servers.list.find((s) => s.id === overId)
-    if (foldedKey(dragged?.group?.trim() ?? '') !== foldedKey(over?.group?.trim() ?? '')) return
+    if (!dragging) return
+    const next = moveServer(servers.list, dragging, overId)
+    if (!next) return
     e.preventDefault()
-    const ids = servers.list.map((s) => s.id)
-    const from = ids.indexOf(dragging)
-    const to = ids.indexOf(overId)
-    ids.splice(to, 0, ...ids.splice(from, 1))
-    servers.list = ids.flatMap((id) => servers.list.find((s) => s.id === id) ?? [])
+    servers.list = next
   }
 
   function drop() {

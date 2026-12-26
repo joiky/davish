@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
+
   import { platformName } from '../registry'
   import { formatPct, formatRate } from '../../lib/format'
   import { t } from '../../lib/i18n'
@@ -40,7 +42,9 @@
     if (connected) return metrics.watch(win.serverID)
   })
 
-  const live = $derived(metrics.byServer[win.serverID])
+  // Keep sampling for history and alerts, but don't redraw offscreen graphs.
+  const latest = () => metrics.byServer[win.serverID]
+  const live = $derived(ctx.showing && !ctx.resizing ? latest() : untrack(latest))
   const data = $derived(frozen ?? live)
   const m = $derived(data?.latest)
   /** Why there are no readings, when the server cannot give any. */

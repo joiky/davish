@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WindowManager } from './windowManager.svelte'
 
@@ -150,6 +150,22 @@ describe('WindowManager', () => {
     expect(r.x + r.w / 2).toBeCloseTo(px, 0)
     expect(wm.windows[0]!.snap).toBeNull()
   })
+
+  it('starts a drag at the visible position after the desktop shrinks', () => {
+    const w = wm.open('files', 's1', { ...opts, at: { x: 850, y: 235 } })
+    wm.screen = wm.area = { x: 0, y: 30, w: 760, h: 400 }
+    const frame = wm.frame(w)
+    expect(frame.x).not.toBe(w.rect.x)
+    expect(wm.unsnapForDrag(w.id, 710)).toEqual(frame)
+  })
+
+  it('does not chase a snap transition when the user grabs the window again', () => {
+    const w = wm.open('files', 's1', opts)
+    wm.toggleMaximize(w.id)
+    wm.toggleMaximize(w.id)
+    wm.unsnapForDrag(w.id, 300)
+    expect(w.animating).toBe(false)
+  })
 })
 
 describe('several windows of one app (#557)', () => {
@@ -236,6 +252,29 @@ describe('several windows of one app (#557)', () => {
 })
 
 describe('layouts', () => {
+  it('does not persist intermediate layouts during restore or close', () => {
+    const setItem = vi.fn()
+    vi.stubGlobal('localStorage', { setItem })
+    try {
+      const rect = { x: 120, y: 80, w: 500, h: 350 }
+      const saved = ['files', 'terminal', 'monitor'].map((appId) => ({
+        appId,
+        rect,
+        snap: null,
+        minimized: false,
+      }))
+      const wm = new WindowManager({}, { s1: saved })
+      wm.restoreLayout('s1', () => opts)
+      expect(setItem).not.toHaveBeenCalled()
+      const win = wm.windows[0]!
+      wm.setRect(win.id, { ...rect, x: 200 })
+      wm.close(win.id)
+      expect(setItem.mock.calls.filter(([key]) => key === 'davish:layouts')).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   const options = (appId: string) =>
     appId === 'gone' ? undefined : { title: appId, size: { w: 400, h: 300 } }
 

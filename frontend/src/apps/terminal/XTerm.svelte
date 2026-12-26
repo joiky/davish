@@ -13,15 +13,19 @@
   import { isMac } from '../../lib/shell/platform'
   import { settings } from '../../lib/stores/settings.svelte'
   import PopupMenu from '../../lib/ui/PopupMenu.svelte'
+  import { getWindowContext } from '../../lib/wm/context'
   import { TypedTail } from './abbrev'
   import { shellKeys } from './keyGate'
   import { macKeyHandler } from './macInput'
   import { separatorMask, splitSeparators } from './powerline'
+  import { keepGridStyle, observeTerminalSize } from './resize'
   import { DAVISH_ANSI, schemeFor, schemeTheme } from './schemes'
 
   interface Props {
     /** Whether this terminal is the visible tab; hidden ones keep their buffer. */
     active: boolean
+    /** A restored background window must not steal focus from the front one. */
+    focusOnShow?: boolean
     onready: (term: Terminal) => void
     /** Opens the saved-command picker, from the right-click menu. */
     onpick?: () => void
@@ -38,14 +42,25 @@
     onkey?: (e: KeyboardEvent) => boolean
   }
 
-  let { active, onready, onpick, onkeep, onexpand, onword, onkey }: Props = $props()
+  let {
+    active,
+    focusOnShow = true,
+    onready,
+    onpick,
+    onkeep,
+    onexpand,
+    onword,
+    onkey,
+  }: Props = $props()
 
   // What was typed at the cursor since the last key Davish cannot follow (abbrev.ts).
   const typed = new TypedTail()
+  const ctx = getWindowContext()
 
   const LINE_HEIGHT = 1.35
 
   let host = $state<HTMLDivElement>()
+  let ready = $state(false)
   let term: Terminal | undefined
   let fit: FitAddon | undefined
   let webgl: WebglAddon | undefined
@@ -167,9 +182,11 @@
   function fitCursor(t: Terminal) {
     const row = t.element?.querySelector<HTMLElement>('.xterm-rows > div')
     if (!row || !host) return
-    const glyph = row.offsetHeight / LINE_HEIGHT
+    const height = row.offsetHeight
+    if (!height) return
+    const glyph = height / LINE_HEIGHT
     host.style.setProperty('--cursor-h', `${glyph}px`)
-    host.style.setProperty('--cursor-inset', `${(row.offsetHeight - glyph) / 2}px`)
+    host.style.setProperty('--cursor-inset', `${(height - glyph) / 2}px`)
   }
 
   /**
@@ -181,7 +198,7 @@
    * xterm 6 internals; if they move, xterm paints the selection as before.
    */
   function keepCellColors(t: Terminal) {
-    const rows = rowFactory(t)
+    const rows = domRenderer(t)?._rowFactory
     if (typeof rows?.handleSelectionChanged === 'function') rows.handleSelectionChanged = () => {}
   }
 
@@ -199,7 +216,9 @@
    *   draws every glyph over the backgrounds.
    */
   function fixRows(t: Terminal) {
-    const rows = rowFactory(t)
+    const renderer = domRenderer(t)
+    keepGridStyle(renderer?._dimensionsStyleElement)
+    const rows = renderer?._rowFactory
     const create = rows?.createRow
     // An own createRow is this wrapper, from an earlier call.
     if (!rows || typeof create !== 'function' || Object.hasOwn(rows, 'createRow')) return
@@ -225,16 +244,17 @@
     return s
   }
 
-  /** The DOM renderer's row builder (xterm 6 internals); undefined under WebGL. */
-  function rowFactory(t: Terminal) {
+  /** Optional xterm 6 internals. WebGL has neither the row factory nor its stylesheet. */
+  function domRenderer(t: Terminal) {
     type Rows = {
       handleSelectionChanged?: unknown
       createRow?: (...args: unknown[]) => HTMLSpanElement[]
     }
+    type Renderer = { _rowFactory?: Rows; _dimensionsStyleElement?: HTMLStyleElement }
     type Internals = {
-      _core?: { _renderService?: { _renderer?: { value?: { _rowFactory?: Rows } } } }
+      _core?: { _renderService?: { _renderer?: { value?: Renderer } } }
     }
-    return (t as unknown as Internals)._core?._renderService?._renderer?.value?._rowFactory
+    return (t as unknown as Internals)._core?._renderService?._renderer?.value
   }
 
   /** The selection layer is not redrawn on resize, so the selection is made again. */
@@ -312,7 +332,14 @@
     keepCellColors(t)
     fixRows(t)
     paintCursor()
-    t.onResize(() => requestAnimationFrame(() => reselect(t)))
+    let selectionFrame: number | undefined
+    t.onResize(() => {
+      if (!t.hasSelection()) return
+      selectionFrame ??= requestAnimationFrame(() => {
+        selectionFrame = undefined
+        reselect(t)
+      })
+    })
     setRenderer(
       t,
       untrack(() => settings.terminalGpu),
@@ -330,13 +357,10 @@
       if (term !== t) return
       f.fit()
       fitCursor(t)
+      ready = true
       onready(t)
     })
 
-    const ro = new ResizeObserver(() => {
-      if (host?.offsetParent) f.fit()
-    })
-    ro.observe(host)
     const h = host
     h.addEventListener('contextmenu', openMenu)
     // Capture: the host is around xterm's element, so this runs before xterm's own handlers.
@@ -345,7 +369,7 @@
     return () => {
       h.removeEventListener('contextmenu', openMenu)
       h.removeEventListener('mousedown', forceSelection, true)
-      ro.disconnect()
+      if (selectionFrame !== undefined) cancelAnimationFrame(selectionFrame)
       t.dispose()
       term = undefined
       fit = undefined
@@ -403,6 +427,7 @@
     const family = settings.terminalFontFamily
     if (!term || term.options.fontFamily === family) return
     term.options.fontFamily = family
+    if (!untrack(() => active)) return
     fit?.fit()
     fitCursor(term)
   })
@@ -411,15 +436,23 @@
     const size = settings.terminalFontSize
     if (!term || term.options.fontSize === size) return
     term.options.fontSize = size
+    if (!untrack(() => active)) return
     fit?.fit()
     fitCursor(term)
   })
 
   $effect(() => {
-    if (active && term) {
+    // Fitting before the fonts load fixes xterm's grid to fallback metrics
+    // until its next actual resize. Let the initial fit above run first.
+    if (ready && active && host && term && !ctx.resizing) {
       fit?.fit()
-      term.focus()
+      fitCursor(term)
+      return observeTerminalSize(host, () => fit?.fit())
     }
+  })
+
+  $effect(() => {
+    if (active && host && untrack(() => focusOnShow)) term?.focus()
   })
 
   /** Focuses the terminal so typing goes to it. */
@@ -464,7 +497,14 @@
   }
 </script>
 
-<div dir="ltr" class="host" class:hidden={!active} bind:this={host}></div>
+<!-- Measure each tab once for the initial PTY size, then keep hidden buffers off the layout path. -->
+<div
+  dir="ltr"
+  class="host"
+  class:hidden={!active}
+  class:parked={!active && ready}
+  bind:this={host}
+></div>
 
 {#if menu}
   <PopupMenu
@@ -511,10 +551,15 @@
   .host {
     position: absolute;
     inset: 10px 6px 6px 16px;
+    contain: strict;
   }
 
   .hidden {
     visibility: hidden;
+  }
+
+  .parked {
+    display: none;
   }
 
   .host :global(.xterm) {

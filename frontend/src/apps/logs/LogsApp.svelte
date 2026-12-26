@@ -56,11 +56,15 @@
   /** The sudo command to offer once a journal stays silent. */
   let quiet = $state('')
   let stop: (() => void) | null = null
+  let disposed = false
   let quietTimer: ReturnType<typeof setTimeout> | undefined
 
   const server = $derived(servers.list.find((s) => s.id === win.serverID))
   const connected = $derived(server?.state === 'connected')
-  const shown = $derived(filterLines(lines, query))
+  // Keep collecting while hidden without filtering the whole buffer or
+  // scrolling a hidden list. Read the latest snapshot when shown again.
+  const visible = $derived(ctx.showing && !ctx.resizing ? lines : untrack(() => lines))
+  const shown = $derived(filterLines(visible, query))
   const problem = $derived(targetProblem(kind, target))
 
   $effect(() => {
@@ -97,13 +101,13 @@
         src,
         {
           lines: (batch) => {
-            if (source !== mine) return
+            if (disposed || source !== mine) return
             quiet = ''
             if (paused) held = append(held, batch)
             else lines = append(lines, batch)
           },
           end: (e) => {
-            if (source !== mine) return
+            if (disposed || source !== mine) return
             stop = null
             if (!e.error) status = 'stopped'
             else if (e.error.code === 'CONN_NOT_CONNECTED') status = 'lost'
@@ -124,7 +128,7 @@
         },
         asRoot,
       )
-      if (source === mine && status === 'live') {
+      if (!disposed && source === mine && status === 'live') {
         stop = s.stop
         // journalctl prints nothing, not an error, for an account that
         // cannot read the system journal; say so instead of waiting on.
@@ -135,7 +139,7 @@
           }, QUIET_MS)
       } else s.stop()
     } catch (e) {
-      if (source !== mine) return
+      if (disposed || source !== mine) return
       const ue = toUserError(e)
       status = ue.code === 'CONN_NOT_CONNECTED' ? 'lost' : 'failed'
       failure = ue.message
@@ -201,6 +205,7 @@
   })
 
   $effect(() => () => {
+    disposed = true
     stop?.()
     clearTimeout(quietTimer)
   })

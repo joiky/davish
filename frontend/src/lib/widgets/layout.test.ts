@@ -54,6 +54,19 @@ describe('placeWidget', () => {
     expect(placeWidget({ col: 0, row: 0 }, 'S', new Set(), grid)).toEqual({ col: 0, row: 0 })
   })
 
+  it('checks only the requested footprint when the drop fits', () => {
+    const taken = new Set<string>()
+    let probes = 0
+    taken.has = () => {
+      probes++
+      return false
+    }
+    const want = { col: 4, row: 2 }
+    const large = { cols: 60, rows: 40 }
+    expect(placeWidget(want, 'M', taken, large)).toEqual(want)
+    expect(probes).toBe(cellsOf(footprintAt(want.col, want.row, 'M', large)).length)
+  })
+
   it('skips cells that are taken, the next one down the column on a tie', () => {
     const taken = new Set(cellsOf(footprintAt(0, 0, 'S', grid)).map((c) => `${c.col}:${c.row}`))
     expect(placeWidget({ col: 0, row: 0 }, 'S', taken, grid)).toEqual({ col: 0, row: 1 })

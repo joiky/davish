@@ -6,8 +6,12 @@ export const KEEP = 5000
 
 /** lines with batch appended, keeping the last cap. */
 export function append(lines: readonly string[], batch: readonly string[], cap = KEEP): string[] {
-  const all = lines.concat(batch)
-  return all.length > cap ? all.slice(all.length - cap) : all
+  if (cap <= 0) return []
+  if (batch.length >= cap) return batch.slice(-cap)
+  if (lines.length + batch.length <= cap) return lines.concat(batch)
+  const kept = lines.slice(batch.length - cap)
+  for (const line of batch) kept.push(line)
+  return kept
 }
 
 /** Lines that contain query, any case; all of them for an empty query. */

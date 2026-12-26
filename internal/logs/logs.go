@@ -54,8 +54,13 @@ type End struct {
 // flushEvery batches lines, as ARCHITECTURE.md §4.2 asks of logs:line.
 const flushEvery = 100 * time.Millisecond
 
-// maxBatch caps one event; a flood beyond it waits for the next flush.
-const maxBatch = 2000
+// Limit both the number of lines and their bytes. A single line can be
+// MaxLine bytes, so counting only lines can still overload the webview.
+const (
+	maxBatch      = 2000
+	maxBatchBytes = 256 << 10
+	queuedLines   = 64
+)
 
 // Service owns every log stream.
 type Service struct {
@@ -226,28 +231,8 @@ func endError(err error) *apperr.Error {
 // line that shows a lack of rights stops the stream: following it would
 // only ever print that.
 func (s *Service) pump(id, kind string, st *stream, stdout, stderr io.Reader, sudoLine string, asRoot bool) {
-	var (
-		mu      sync.Mutex
-		pending []string
-	)
-	add := func(line string) {
-		mu.Lock()
-		pending = append(pending, line)
-		mu.Unlock()
-	}
-	flush := func() {
-		mu.Lock()
-		batch := pending
-		if len(batch) > maxBatch {
-			batch, pending = batch[:maxBatch], append([]string(nil), batch[maxBatch:]...)
-		} else {
-			pending = nil
-		}
-		mu.Unlock()
-		if len(batch) > 0 {
-			s.emit.Emit(events.LogsLine, Lines{StreamID: id, Lines: batch})
-		}
-	}
+	lines := make(chan string, queuedLines)
+	add := func(line string) { lines <- line }
 
 	var readers sync.WaitGroup
 	readers.Add(2)
@@ -276,28 +261,42 @@ func (s *Service) pump(id, kind string, st *stream, stdout, stderr io.Reader, su
 			add(line)
 		})
 	}()
-	done := make(chan struct{})
 	go func() {
 		readers.Wait()
-		close(done)
+		close(lines)
 	}()
 
-	tick := time.NewTicker(flushEvery)
-	defer tick.Stop()
+	// One owner of the batch. The bounded channel paces both readers without
+	// copying a backlog on each flush or waking up to poll a quiet stream.
+	var deadline <-chan time.Time
+	var pending []string
+	size := 0
+	flush := func() {
+		if len(pending) > 0 {
+			s.emit.Emit(events.LogsLine, Lines{StreamID: id, Lines: pending})
+		}
+		pending = nil
+		size = 0
+		deadline = nil
+	}
 	for {
 		select {
-		case <-tick.C:
+		case <-deadline:
 			flush()
-		case <-done:
-			for {
-				mu.Lock()
-				left := len(pending)
-				mu.Unlock()
-				if left == 0 {
-					return
-				}
+		case line, ok := <-lines:
+			if !ok {
+				flush()
+				return
+			}
+			if len(pending) == maxBatch || size+len(line) > maxBatchBytes {
+				<-deadline
 				flush()
 			}
+			if deadline == nil {
+				deadline = time.After(flushEvery)
+			}
+			pending = append(pending, line)
+			size += len(line)
 		}
 	}
 }

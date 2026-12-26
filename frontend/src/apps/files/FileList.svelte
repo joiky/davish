@@ -7,6 +7,7 @@
   import { formatBytes } from '../../lib/format'
   import { t } from '../../lib/i18n'
   import Icon from '../../lib/ui/Icon.svelte'
+  import { pointerFrame } from '../../lib/wm/trackPointer'
   import type { SizeCell } from './folderSizes'
   import {
     formatModTime,
@@ -68,7 +69,10 @@
   let viewport = $state(0)
 
   const win = $derived(visibleRows(scrollTop, viewport, ROW_H, entries.length))
-  const rows = $derived(entries.slice(win.start, win.end))
+  // Pixel scroll and resize events outnumber changes to the visible row range.
+  const start = $derived(win.start)
+  const end = $derived(win.end)
+  const rows = $derived(entries.slice(start, end))
   const selected = $derived(selection.focus)
   const selectedIndex = $derived(entries.findIndex((e) => e.path === selected))
   const paths = $derived(entries.map((e) => e.path))
@@ -121,9 +125,22 @@
   let dragging = false
   // The click that ends a drag must not also select a row.
   let swallowClick = false
+  const moves = pointerFrame((ev) => {
+    if (press && dragging) ondrag?.(press.entry, 'move', ev.clientX, ev.clientY)
+  })
+  $effect(() => () => moves.cancel())
 
   function onRowPointerDown(ev: PointerEvent, e: Entry) {
-    if (!ondrag || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return
+    if (
+      !ondrag ||
+      ev.button !== 0 ||
+      !ev.isPrimary ||
+      ev.metaKey ||
+      ev.ctrlKey ||
+      ev.shiftKey ||
+      ev.altKey
+    )
+      return
     press = { entry: e, x: ev.clientX, y: ev.clientY, pointer: ev.pointerId }
   }
 
@@ -139,11 +156,14 @@
       if (!inMany) select(press.entry.path, { range: false, toggle: false })
       ondrag(press.entry, 'start', press.x, press.y)
     }
-    ondrag(press.entry, 'move', ev.clientX, ev.clientY)
+    moves.queue(ev)
   }
 
   function endDrag(ev: PointerEvent, phase: 'end' | 'cancel') {
+    if (ev.pointerId !== press?.pointer) return
+    moves.cancel()
     if (press && dragging && ondrag) {
+      if (phase === 'end') ondrag(press.entry, 'move', ev.clientX, ev.clientY)
       ondrag(press.entry, phase, ev.clientX, ev.clientY)
       // The click follows pointerup in the same task, if it comes at all.
       swallowClick = phase === 'end'
@@ -156,6 +176,7 @@
   function onWindowKeydown(ev: KeyboardEvent) {
     if (ev.key !== 'Escape' || !dragging || !press || !ondrag) return
     ev.preventDefault()
+    moves.cancel()
     ondrag(press.entry, 'cancel', press.x, press.y)
     press = null
     dragging = false
@@ -260,10 +281,13 @@
     }}
     onpointerup={(ev) => endDrag(ev, 'end')}
     onpointercancel={(ev) => endDrag(ev, 'cancel')}
+    onlostpointercapture={(ev) => {
+      if (ev.currentTarget === ev.target) endDrag(ev, 'cancel')
+    }}
   >
     <div class="rows" style:height="{entries.length * ROW_H}px">
       {#each rows as e, i (e.path)}
-        {@const index = win.start + i}
+        {@const index = start + i}
         {@const size = cell(e)}
         <button
           id="{listId}-{index}"
@@ -272,6 +296,7 @@
           class:selected={selection.paths.has(e.path)}
           class:drop={e.path === dropPath}
           data-path={e.path}
+          data-index={index}
           role="option"
           aria-selected={selection.paths.has(e.path)}
           tabindex="-1"

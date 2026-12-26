@@ -17,6 +17,7 @@
     nearestSlot,
     type Separator,
     slotCenters,
+    slotOffsets,
   } from './magnify'
 
   /** An app's tile, or Launchpad's. */
@@ -42,6 +43,7 @@
     serverName: string
     height?: number
     width?: number
+    menuBarHeight: number
   }
 
   let {
@@ -55,6 +57,7 @@
     serverName,
     height = $bindable(0),
     width = $bindable(0),
+    menuBarHeight,
   }: Props = $props()
 
   /** Which edge the Dock sits on; magnify and the menu follow its axis. */
@@ -105,11 +108,20 @@
 
   let bouncing = $state<string | null>(null)
   let dock: HTMLElement
-  let scales = $state<number[]>([])
+  let scales = $state.raw<number[]>([])
+  let tileSize = $state(0)
+  const spread = $derived(slotOffsets(apps.length, scales, tileSize))
+  const length = $derived(vertical ? height : width)
+  const stretch = $derived(length ? 1 + (2 * spread.edge) / length : 1)
+
+  function translate(shift: number) {
+    return shift === 0 ? undefined : vertical ? `0 ${shift}px` : `${shift}px 0`
+  }
+
   let targets: number[] = []
   /** How far tiles that just changed places still are from their slots, in px along the Dock. */
   let offsets = $state.raw<Record<string, number>>({})
-  let frame = 0
+  let frame: number | undefined
   let last = 0
 
   /**
@@ -132,15 +144,32 @@
     sep: Separator | null
   }
 
+  let cached: Geometry | undefined
+
+  // Transforms don't affect the resting layout. Only remeasure if it changes.
+  $effect(() => {
+    void width
+    void height
+    void pos
+    void split
+    void settings.dockServerTile
+    void apps.length
+    cached = undefined
+  })
+
   function measure(): Geometry {
+    if (cached) return cached
     // The dock stays centered while it grows, so its center is a stable origin.
     const r = dock.getBoundingClientRect()
     const el = dock.querySelector<HTMLElement>('.tile')
     const tile = (vertical ? el?.offsetHeight : el?.offsetWidth) ?? 0
+    tileSize = tile
     const style = getComputedStyle(dock)
     const gap = parseFloat(style.getPropertyValue('--dock-gap')) || 0
-    return {
-      center: vertical ? r.top + r.height / 2 : r.left + r.width / 2,
+    // The optional fixed server tile sits after the app strip.
+    const center = vertical ? r.top + r.height / 2 : r.left + r.width / 2
+    cached = {
+      center: center - (settings.dockServerTile ? (tile + gap) / 2 : 0),
       tile,
       step: tile + gap,
       sep:
@@ -148,35 +177,39 @@
           ? { before: split, size: parseFloat(style.getPropertyValue('--dock-sep')) || 0 }
           : null,
     }
+    return cached
   }
 
-  /** Aims the tiles at a point along the Dock's axis; null relaxes them all back to 1. */
+  // Mouse events may arrive several times per paint. Only the last point
+  // matters; null relaxes all tiles and undefined leaves the target alone.
+  let pointer: number | null | undefined
+  let dragGeometry: Geometry | undefined
   function aim(at: number | null, geometry?: Geometry) {
-    if (at === null) {
-      targets = apps.map(() => 1)
-    } else {
-      const g = geometry ?? measure()
-      targets = magnify(at - g.center, apps.length, g.step, g.sep)
-    }
-    if (scales.length !== apps.length) scales = apps.map(() => 1)
-    if (ms(1) === 0) {
-      scales = targets
-      return
-    }
+    pointer = at
+    dragGeometry = geometry
     run()
   }
 
   /** Starts the frame loop that eases the scales and offsets, unless it runs. */
   function run() {
-    if (frame) return
+    if (frame !== undefined) return
     last = performance.now()
     frame = requestAnimationFrame(tick)
   }
 
   function tick(now: number) {
-    const dt = Math.min(now - last, 50)
+    if (pointer !== undefined) {
+      if (pointer === null) targets = apps.map(() => 1)
+      else {
+        const g = dragGeometry ?? measure()
+        targets = magnify(pointer - g.center, apps.length, g.step, g.sep)
+      }
+      pointer = undefined
+      if (scales.length !== apps.length) scales = apps.map(() => 1)
+    }
+    const dt = Math.max(0, Math.min(now - last, 50))
     last = now
-    scales = scales.map((s, i) => approach(s, targets[i] ?? 1, dt))
+    scales = ms(1) === 0 ? targets : scales.map((s, i) => approach(s, targets[i] ?? 1, dt))
     let easing = false
     if (Object.keys(offsets).length) {
       const next: Record<string, number> = {}
@@ -188,7 +221,9 @@
       easing = Object.keys(next).length > 0
     }
     frame =
-      easing || scales.some((s, i) => s !== (targets[i] ?? 1)) ? requestAnimationFrame(tick) : 0
+      easing || scales.some((s, i) => s !== (targets[i] ?? 1))
+        ? requestAnimationFrame(tick)
+        : undefined
   }
 
   function aimAtTile(e: FocusEvent) {
@@ -197,8 +232,6 @@
     const r = tile.getBoundingClientRect()
     aim(vertical ? r.top + r.height / 2 : r.left + r.width / 2)
   }
-
-  $effect(() => () => cancelAnimationFrame(frame))
 
   // Reorder, as on macOS: drag a pinned tile along the Dock and the others
   // part to show where it lands; letting go saves the new order. The drag
@@ -387,8 +420,7 @@
     if (pos === 'bottom') return y >= window.innerHeight - EDGE
     if (pos === 'left') return x <= EDGE
     if (pos === 'right') return x >= window.innerWidth - EDGE
-    const bar =
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menubar-h')) || 34
+    const bar = menuBarHeight
     if (y > bar + EDGE) return false
     return y >= bar - EDGE || (lastPointer !== null && lastPointer.y > bar + EDGE)
   }
@@ -403,7 +435,10 @@
     lastPointer = { x: e.clientX, y: e.clientY }
   }
 
-  $effect(() => () => clearTimeout(hideTimer))
+  $effect(() => () => {
+    clearTimeout(hideTimer)
+    if (frame !== undefined) cancelAnimationFrame(frame)
+  })
 
   function onTileClick(app: Tile) {
     if (!dragged) launch(app)
@@ -418,6 +453,7 @@
 </script>
 
 <svelte:window
+  onresize={() => (cached = undefined)}
   onpointerdown={onWindowPointer}
   onpointermove={(e) => {
     onDragMove(e)
@@ -433,15 +469,16 @@
   onblur={() => {
     menu = null
     cancelDrag()
+    aim(null)
   }}
 />
 
 <nav
-  class="dock glass"
+  class="dock"
   dir="ltr"
-  class:clear={settings.dockTransparent}
   class:menu-open={menu !== null}
   class:dragging={drag !== null}
+  class:magnifying={spread.edge > 0}
   class:hidden
   data-pos={pos}
   aria-label={t.dock.label}
@@ -475,6 +512,11 @@
     hideSoon()
   }}
 >
+  <div
+    class="plate glass"
+    class:clear={settings.dockTransparent}
+    style:scale={vertical ? `1 ${stretch}` : `${stretch} 1`}
+  ></div>
   {#each tiles as app, i (app.id)}
     {@const scale = scales[i] ?? 1}
     {@const moving = drag?.id === app.id}
@@ -485,7 +527,7 @@
       class:after-sep={i === split}
       style:--scale={scale}
       style:--lift="{(MAX_LIFT * (scale - 1)) / (MAX_SCALE - 1)}px"
-      style:translate={shift === 0 ? undefined : vertical ? `0 ${shift}px` : `${shift}px 0`}
+      style:translate={translate((spread.shifts[i] ?? 0) + shift)}
     >
       <span class="tooltip glass glass-strong" dir="auto" aria-hidden="true">{app.label}</span>
       <button
@@ -510,7 +552,7 @@
        server is connected. Settings or its own menu takes it off the Dock. -->
   {#if settings.dockServerTile}
     {@const label = servers.active ? t.dock.serverTile(servers.active.name) : t.dock.servers}
-    <div class="slot server">
+    <div class="slot server" style:translate={translate(spread.edge)}>
       <span class="tooltip glass glass-strong" dir="auto" aria-hidden="true">{label}</span>
       <button
         class="tile"
@@ -643,6 +685,7 @@
     position: absolute;
     z-index: 900;
     display: flex;
+    border: 1px solid transparent;
     /* The gap lives in the slots' padding so the hover area has no dead zones. */
     border-radius: var(--dock-radius);
     /* Long enough to see it slide away, under the menu bar at the top too. */
@@ -751,8 +794,16 @@
     translate: calc(100% + var(--dock-bottom) + 12px) 0;
   }
 
+  /* Grow the glass independently of the layout measured by the desktop. */
+  .plate {
+    position: absolute;
+    z-index: -1;
+    inset: -1px;
+    border-radius: inherit;
+  }
+
   /* No glass: the icons float over the wallpaper, their own shadows kept. */
-  .dock.glass.clear {
+  .plate.clear {
     background: none;
     border-color: transparent;
     box-shadow: none;
@@ -762,14 +813,12 @@
 
   /*
    * Magnify: --scale/--lift are driven per frame from the pointer position (see
-   * magnify.ts). The tile scales up from its bottom edge and the slot's margin
-   * reserves the extra width, so neighbours are pushed aside (and the dock
-   * widens) instead of being overlapped.
+   * magnify.ts). The slots translate apart as the artwork grows, leaving
+   * their layout boxes and the desktop's usable area unchanged.
    */
   .slot.server {
     /* Not magnified: it is not an app, and a moving tile would read as one. */
     --scale: 1;
-    margin: 0;
   }
 
   .slot {
@@ -780,7 +829,15 @@
     flex-direction: column;
     align-items: center;
     padding: 0 calc(var(--dock-gap) / 2);
-    margin: 0 calc((var(--scale) - 1) * var(--dock-tile) / 2);
+    contain: layout style;
+  }
+
+  .magnifying .slot {
+    will-change: translate;
+  }
+
+  .magnifying .tile {
+    will-change: transform;
   }
 
   /* The dragged tile passes over its neighbours, not under them. */
@@ -791,7 +848,6 @@
   [data-pos='left'] .slot,
   [data-pos='right'] .slot {
     padding: calc(var(--dock-gap) / 2) 0;
-    margin: calc((var(--scale) - 1) * var(--dock-tile) / 2) 0;
   }
 
   .dock:has(> .after-sep) {
@@ -805,7 +861,7 @@
    * middle of it, level with the tiles. The pointer passes through to the Dock.
    */
   .slot.after-sep {
-    margin-left: calc((var(--scale) - 1) * var(--dock-tile) / 2 + var(--dock-sep));
+    margin-left: var(--dock-sep);
   }
 
   .slot.after-sep::before {
@@ -822,7 +878,7 @@
   [data-pos='left'] .slot.after-sep,
   [data-pos='right'] .slot.after-sep {
     margin-left: 0;
-    margin-top: calc((var(--scale) - 1) * var(--dock-tile) / 2 + var(--dock-sep));
+    margin-top: var(--dock-sep);
   }
 
   [data-pos='left'] .slot.after-sep::before,

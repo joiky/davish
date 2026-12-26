@@ -40,6 +40,7 @@
   import PopupMenu from '../../lib/ui/PopupMenu.svelte'
   import { getWindowContext } from '../../lib/wm/context'
   import TitleBar from '../../lib/wm/TitleBar.svelte'
+  import { trackPointer } from '../../lib/wm/trackPointer'
   import { isMascotStat, MASCOTS, mascotSrc } from '../../lib/mascot/mood'
   import { moveItem } from '../../lib/shell/dockItems'
   import { type StatId } from '../../lib/shell/statIds'
@@ -203,14 +204,15 @@
   }
   let content: HTMLDivElement
   let drag = $state.raw<Drag | null>(null)
+  let cancelDrag: (() => void) | undefined
+  $effect(() => () => cancelDrag?.())
   const order = $derived(settings.menubarOrder)
 
   function dragStart(e: PointerEvent, id: StatId) {
-    if (e.button !== 0 || drag) return
+    if (e.button !== 0 || !e.isPrimary || drag) return
     const grip = e.currentTarget
     const row = grip instanceof HTMLElement ? grip.closest('[data-stat]') : null
     if (!(grip instanceof HTMLElement) || !row?.parentElement) return
-    grip.setPointerCapture(e.pointerId)
     const from = order.indexOf(id)
     const rows = Array.from(row.parentElement.children, (el) => el.getBoundingClientRect())
     drag = {
@@ -224,6 +226,14 @@
       pointerY: e.clientY,
       settling: false,
     }
+    cancelDrag = trackPointer(
+      e,
+      (ev) => dragMove(ev.clientY),
+      (cancelled) => {
+        cancelDrag = undefined
+        dragEnd(!cancelled)
+      },
+    )
   }
 
   function dragMove(pointerY = drag?.pointerY) {
@@ -1256,9 +1266,6 @@
                 aria-label={t.settings.reorder}
                 title={t.settings.reorder}
                 onpointerdown={(e) => dragStart(e, id)}
-                onpointermove={(e) => dragMove(e.clientY)}
-                onpointerup={() => dragEnd(true)}
-                onpointercancel={() => dragEnd(false)}
                 onkeydown={(e) => nudge(e, id)}
               >
                 <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">

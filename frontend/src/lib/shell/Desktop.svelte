@@ -425,6 +425,7 @@
     <Welcome onadd={() => ui.addServer()} onimport={() => (ui.importDialog = true)} />
   {:else}
     <Dock
+      menuBarHeight={MENUBAR_H}
       apps={dockTiles}
       {serverID}
       {serverName}

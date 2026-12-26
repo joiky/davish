@@ -2,11 +2,12 @@
   import { t } from '../i18n'
   import { activeRow, railDot, railItems } from '../servers/rail'
   import { notifications } from '../stores/notifications.svelte'
-  import { servers, type Server } from '../stores/servers.svelte'
+  import { servers } from '../stores/servers.svelte'
   import { settings } from '../stores/settings.svelte'
   import { ui } from '../stores/ui.svelte'
   import Icon from '../ui/Icon.svelte'
-  import { displayOrder, sections } from './groups'
+  import { trackPointer } from '../wm/trackPointer'
+  import { displayOrder, moveServer, sections } from './groups'
 
   // The rail is the server menu, sideways: same order, same dots, same folder
   // headings and the same actions on a right click. It stays out of the way
@@ -38,17 +39,11 @@
   // folders keep their order, and the result is saved on drop (as in the
   // server list itself).
   function dragOver(e: DragEvent, overId: string) {
-    if (!dragging || dragging === overId) return
-    const dragged = servers.list.find((s) => s.id === dragging)
-    const over = servers.list.find((s) => s.id === overId)
-    const folder = (s?: Server) => (s?.group ?? '').trim().toLowerCase()
-    if (folder(dragged) !== folder(over)) return
+    if (!dragging) return
+    const next = moveServer(servers.list, dragging, overId)
+    if (!next) return
     e.preventDefault()
-    const ids = servers.list.map((s) => s.id)
-    const from = ids.indexOf(dragging)
-    const to = ids.indexOf(overId)
-    ids.splice(to, 0, ...ids.splice(from, 1))
-    servers.list = ids.flatMap((id) => servers.list.find((s) => s.id === id) ?? [])
+    servers.list = next
   }
 
   // Where the tab sits: on the left or right edge, at a fraction of the room
@@ -72,12 +67,9 @@
   let open = $state(false)
 
   /** A drag in progress: where the tab is drawn until it is dropped. */
-  let drag = $state<{
-    startX: number
-    startY: number
+  let drag = $state.raw<{
     top: number
     side: 'left' | 'right'
-    moved: boolean
   } | null>(null)
   const side = $derived(drag?.side ?? settings.serverRailSide)
   const tabTop = $derived(drag ? drag.top : menubar + TOP + room * settings.serverRailY)
@@ -90,35 +82,30 @@
   let drawerEl = $state<HTMLElement>()
   let swallowClick = false
 
+  let cancel: (() => void) | undefined
+  $effect(() => () => cancel?.())
+
   function onTabDown(e: PointerEvent) {
-    if (e.button !== 0) return
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    drag = {
-      startX: e.clientX,
-      startY: e.clientY,
-      top: tabTop,
-      side: settings.serverRailSide,
-      moved: false,
-    }
-  }
-
-  function onTabMove(e: PointerEvent) {
-    if (!drag) return
-    const moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4
-    if (!moved) return
-    if (!drag.moved) open = false
-    const top = Math.min(Math.max(e.clientY - TAB_H / 2, menubar + TOP), menubar + TOP + room)
-    drag = { ...drag, moved: true, top, side: e.clientX > innerWidth / 2 ? 'right' : 'left' }
-  }
-
-  function onTabUp() {
-    if (!drag) return
-    if (drag.moved) {
-      settings.set('serverRailSide', drag.side)
-      settings.set('serverRailY', room > 0 ? (drag.top - menubar - TOP) / room : 0)
-      swallowClick = true
-    }
-    drag = null
+    if (e.button !== 0 || !e.isPrimary || cancel) return
+    swallowClick = false
+    cancel = trackPointer(
+      e,
+      (ev) => {
+        open = false
+        const top = Math.min(Math.max(ev.clientY - TAB_H / 2, menubar + TOP), menubar + TOP + room)
+        drag = { top, side: ev.clientX > innerWidth / 2 ? 'right' : 'left' }
+      },
+      (cancelled) => {
+        cancel = undefined
+        if (drag && !cancelled) {
+          settings.set('serverRailSide', drag.side)
+          settings.set('serverRailY', room > 0 ? (drag.top - menubar - TOP) / room : 0)
+          swallowClick = true
+        }
+        drag = null
+      },
+      5,
+    )
   }
 
   function show() {
@@ -151,7 +138,7 @@
   class="drawer"
   class:open
   class:right={side === 'right'}
-  class:dragging={drag?.moved}
+  class:dragging={drag !== null}
   style:top="{drawerTop}px"
   bind:this={drawerEl}
   onkeydown={(e) => {
@@ -208,9 +195,6 @@
     aria-label={t.settings.serverRail}
     aria-expanded={open}
     onpointerdown={onTabDown}
-    onpointermove={onTabMove}
-    onpointerup={onTabUp}
-    onpointercancel={() => (drag = null)}
     onclick={() => {
       if (swallowClick) {
         swallowClick = false

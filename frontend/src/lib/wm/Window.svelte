@@ -1,11 +1,20 @@
 <script lang="ts">
-  import { type Snippet, untrack } from 'svelte'
+  import { onDestroy, type Snippet, untrack } from 'svelte'
 
   import { t } from '../i18n'
   import { dockTile, GENIE_MS, ms, windowZoom } from '../motion'
   import { setWindowContext } from './context'
-  import { type Edge, type Rect, resizeRect, snapZone, zoneRect } from './geometry'
+  import {
+    clampRect,
+    type Edge,
+    type Rect,
+    resizeRect,
+    snapTransform,
+    snapZone,
+    zoneRect,
+  } from './geometry'
   import { genieFrame } from './genie'
+  import { trackPointer } from './trackPointer'
   import { servers } from '../stores/servers.svelte'
   import { settings } from '../stores/settings.svelte'
   import { pageVisible } from './pageVisible.svelte'
@@ -20,18 +29,52 @@
 
   let { win, focused, theme, children }: Props = $props()
 
-  const frame = $derived(wm.frame(win))
+  // A gesture paints just this window. The shared workspace sees the drop once.
+  let preview = $state.raw<Rect | null>(null)
+  let resizing = $state(false)
+  const frame = $derived(preview ?? wm.frame(win))
   // On whole device pixels: a window at x = 230.5 draws its text and icons
   // between pixels, which looks soft.
   const px = (v: number) => Math.round(v * devicePixelRatio) / devicePixelRatio
   // A drag is the only time the window needs its own layer; keeping one all
   // the time lets WebKit reuse a raster made mid-animation, blurring icons.
-  let moving = $state(false)
+  let cancel: (() => void) | undefined
+  onDestroy(() => {
+    cancel?.()
+    snapAnimation?.cancel()
+  })
   const edges: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
   /** Pointer travel before a title-bar press counts as a drag. */
   const DRAG_SLOP = 3
 
   let el = $state<HTMLElement>()
+
+  // A width/height transition would reflow every app, chart and list at
+  // every intermediate size. Lay out once and let the compositor animate.
+  let snapAnimation: Animation | undefined
+  $effect.pre(() => {
+    void win.snap
+    if (!win.animating || win.minimized || !el) {
+      snapAnimation?.cancel()
+      return
+    }
+    const duration = ms(260)
+    if (!duration) return
+    const from = el.getBoundingClientRect()
+    const transform = snapTransform(
+      from,
+      untrack(() => wm.frame(win)),
+    )
+    snapAnimation?.cancel()
+    if (!transform) return
+    snapAnimation = el.animate(
+      [
+        { transform, transformOrigin: '0 0' },
+        { transform: 'none', transformOrigin: '0 0' },
+      ],
+      { duration, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    )
+  })
 
   // Minimize and restore pour the window into its dock tile and back out
   // (the genie); the .minimized class hides it once the animation is over.
@@ -73,106 +116,89 @@
     el.animate(keyframes, { duration, easing: 'linear' })
   }
 
-  // Shared pointer tracking: captures the pointer on el and batches moves into
-  // one update per animation frame, so dragging never triggers layout per event.
-  function track(
-    e: PointerEvent,
-    onMove: (ev: PointerEvent) => void,
-    onEnd: (ev: PointerEvent) => void,
-  ) {
-    const el = e.currentTarget as HTMLElement
-    el.setPointerCapture(e.pointerId)
-    let raf = 0
-    let last = e
-    const move = (ev: PointerEvent) => {
-      last = ev
-      if (!raf) {
-        raf = requestAnimationFrame(() => {
-          raf = 0
-          onMove(last)
-        })
-      }
-    }
-    const end = (ev: PointerEvent) => {
-      cancelAnimationFrame(raf)
-      onMove(ev)
-      onEnd(ev)
-      el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', end)
-      el.removeEventListener('pointercancel', end)
-    }
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', end)
-    el.addEventListener('pointercancel', end)
-  }
-
   function isControl(target: EventTarget | null) {
     return target instanceof Element && target.closest('button, input, [data-no-drag]') !== null
   }
 
   function startDrag(e: PointerEvent) {
-    if (e.button !== 0 || isControl(e.target)) return
-    let origin = { x: e.clientX, y: e.clientY }
-    let start: Rect = win.rect
-    let dragging = false
-    let zone: ReturnType<typeof snapZone> = null
-    // Where the window would be now; in outline mode it is only put there on release.
-    let rect: Rect = win.rect
+    if (e.button !== 0 || !e.isPrimary || cancel || isControl(e.target)) return
     const mode = settings.windowDrag
+    const original = { rect: win.rect, snap: win.snap }
+    let start: Rect | undefined
+    let rect: Rect
+    let zone: ReturnType<typeof snapZone> = null
 
-    track(
+    cancel = trackPointer(
       e,
       (ev) => {
-        const dx = ev.clientX - origin.x
-        const dy = ev.clientY - origin.y
-        if (!dragging) {
-          if (Math.hypot(dx, dy) < DRAG_SLOP) return
-          dragging = true
-          moving = mode !== 'outline'
+        if (!start) {
+          // Use the grab point, not the first frame's pointer position. A quick
+          // drag can cross the threshold and reach an edge before that frame.
+          start = wm.unsnapForDrag(win.id, e.clientX) ?? frame
           wm.dragLite = mode === 'simple'
-          start = wm.unsnapForDrag(win.id, ev.clientX) ?? win.rect
-          origin = { x: ev.clientX, y: ev.clientY }
-          rect = start
-          if (mode === 'outline') wm.dragOutline = start
-          return
         }
-        rect = { ...start, x: start.x + dx, y: start.y + dy }
+        rect = clampRect(
+          { ...start, x: start.x + ev.clientX - e.clientX, y: start.y + ev.clientY - e.clientY },
+          wm.area,
+          wm.screen,
+        )
         if (mode === 'outline') wm.dragOutline = rect
-        else wm.setRect(win.id, rect)
-        zone = snapZone(ev.clientX, ev.clientY, wm.area)
-        wm.snapPreview = zone ? zoneRect(zone, wm.area) : null
+        else preview = rect
+        const next = snapZone(ev.clientX, ev.clientY, wm.area)
+        if (zone !== next) {
+          zone = next
+          wm.snapPreview = zone ? zoneRect(zone, wm.area) : null
+        }
       },
-      () => {
-        wm.snapPreview = null
-        moving = false
+      (cancelled) => {
+        cancel = undefined
+        if (!start) return
+        preview = null
+        wm.snapPreview = wm.dragOutline = null
         wm.dragLite = false
-        const outlined = wm.dragOutline !== null
-        wm.dragOutline = null
-        if (!dragging) return
-        if (zone) wm.snap(win.id, zone)
-        else {
-          if (outlined) wm.setRect(win.id, rect)
+        if (cancelled) {
+          win.rect = original.rect
+          win.snap = original.snap
+        } else if (zone) {
+          wm.snap(win.id, zone)
+        } else {
+          wm.setRect(win.id, rect)
           wm.commit(win.id)
         }
       },
+      DRAG_SLOP,
     )
   }
 
   function startResize(e: PointerEvent, edge: Edge) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || !e.isPrimary || cancel) return
     // Without this a fast drag starts a text selection in the content the
     // pointer crosses before the capture holds it.
     e.preventDefault()
     e.stopPropagation()
-    wm.focus(win.id)
     wm.unsnapInPlace(win.id)
-    const origin = { x: e.clientX, y: e.clientY }
-    const start = { ...win.rect }
-    track(
+    const start = wm.frame(win)
+    const outline = settings.windowDrag === 'outline'
+    let target: Rect | undefined
+    cancel = trackPointer(
       e,
-      (ev) =>
-        wm.setRect(win.id, resizeRect(start, edge, ev.clientX - origin.x, ev.clientY - origin.y)),
-      () => wm.commit(win.id),
+      (ev) => {
+        const rect = resizeRect(start, edge, ev.clientX - e.clientX, ev.clientY - e.clientY)
+        target = clampRect(rect, wm.area, wm.screen)
+        resizing = true
+        if (outline) wm.dragOutline = target
+        else preview = target
+      },
+      (cancelled) => {
+        cancel = undefined
+        if (target && !cancelled) {
+          wm.setRect(win.id, target)
+          wm.commit(win.id)
+        }
+        if (outline) wm.dragOutline = null
+        resizing = false
+        preview = null
+      },
     )
   }
 
@@ -189,6 +215,10 @@
     get showing() {
       return !win.minimized && win.serverID === servers.activeId && pageVisible.visible
     },
+    get resizing() {
+      // Reduced motion has no transition to wait for before fitting the grid.
+      return resizing || (win.animating && ms(1) > 0)
+    },
     startDrag,
     toggleMaximize(e: MouseEvent) {
       if (!isControl(e.target)) wm.toggleMaximize(win.id)
@@ -202,7 +232,8 @@
   class:minimized={win.minimized}
   class:snapped={win.snap !== null}
   class:animating={win.animating}
-  class:moving
+  class:moving={preview !== null}
+  class:resizing={resizing && preview !== null}
   aria-label={t.window.label(win.title)}
   aria-hidden={win.minimized}
   data-window={win.id}
@@ -251,19 +282,28 @@
     will-change: translate, transform;
   }
 
-  /* Snap and maximize glide to the new frame; drags and resizes stay instant. */
   .window.animating {
     transition:
-      translate var(--dur-slow) var(--ease-out),
-      width var(--dur-slow) var(--ease-out),
-      height var(--dur-slow) var(--ease-out),
-      border-radius var(--dur-slow) var(--ease-out),
       opacity var(--dur) var(--ease-out),
       box-shadow var(--dur) var(--ease-out);
   }
 
   .window.snapped {
     border-radius: 0;
+  }
+
+  /* Changing the blur surface's size rasterizes it again each frame. Only
+     the window being resized uses a solid backing until the pointer lifts. */
+  .window.resizing {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--content-bg);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+    transition: none;
+  }
+
+  .window.resizing.glass-dark {
+    background: var(--term-bg-solid);
   }
 
   .glass.inactive {
@@ -286,6 +326,7 @@
   .handle {
     position: absolute;
     z-index: 10;
+    touch-action: none;
   }
 
   .n,

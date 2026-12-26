@@ -1,6 +1,6 @@
 // Following one log source, through the Go streams or a demo in the plain
 // browser preview.
-import { onLogsEnd, onLogsLine, type LogsEnd } from '../../lib/api/events'
+import { onLogsEnd, onLogsLine, type LogsEnd, type LogsLine } from '../../lib/api/events'
 import {
   type LogSource,
   type LogsStarted,
@@ -32,14 +32,14 @@ export async function follow(
   // Lines can arrive before logsStart answers, so events are collected
   // from the start and sorted out once the stream's ID is known.
   let id: string | null = null
-  const early: { lines?: string[]; end?: LogsEnd }[] = []
+  const early: (LogsLine | LogsEnd)[] = []
   let ended = false
   const offLine = onLogsLine((p) => {
-    if (id === null) early.push({ lines: p.lines })
+    if (id === null) early.push(p)
     else if (p.streamID === id) h.lines(p.lines)
   })
   const offEnd = onLogsEnd((p) => {
-    if (id === null) early.push({ end: p })
+    if (id === null) early.push(p)
     else if (p.streamID === id) finish(p)
   })
   const finish = (p: LogsEnd) => {
@@ -60,13 +60,20 @@ export async function follow(
   id = started.streamID
   // Early events of other streams are dropped with the rest of the list.
   for (const ev of early) {
-    if (ev.lines) h.lines(ev.lines)
-    if (ev.end?.streamID === id) finish(ev.end)
+    if (ended) break
+    if (ev.streamID !== id) continue
+    if ('lines' in ev) h.lines(ev.lines)
+    else finish(ev)
   }
+  early.length = 0
   const mine = id
   return {
     stop: () => {
-      if (!ended) void logsStop(mine)
+      if (ended) return
+      ended = true
+      offLine()
+      offEnd()
+      void logsStop(mine).catch(() => {})
     },
     sudo: started.sudo,
   }

@@ -25,7 +25,9 @@
   import { snippets } from '../../lib/stores/snippets.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
   import SuggestInput from '../../lib/ui/SuggestInput.svelte'
+  import { getWindowContext } from '../../lib/wm/context'
   import { openTerminalAt } from '../../lib/wm/intents.svelte'
+  import { ptyResizer } from '../terminal/resize'
   import XTerm from '../terminal/XTerm.svelte'
   import RunConfirm from './RunConfirm.svelte'
   import { finished, keepTail, mockSteps, nextActive, sudoRefused, tally, waiting } from './run'
@@ -33,6 +35,7 @@
   let { onback }: { onback: () => void } = $props()
 
   const r = t.servers.run
+  const ctx = getWindowContext()
 
   // Choosing.
   const picked = new SvelteSet<string>()
@@ -56,6 +59,7 @@
     state: JobState
     exit: number
     termID?: string
+    resize?: ReturnType<typeof ptyResizer>
     error?: string
     /** The end of the output, to spot a prompt. */
     tail: string
@@ -70,6 +74,8 @@
   let lastTyped = 0
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- xterm instances, never rendered
   const terms = new Map<string, Terminal>()
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- fast lookup for each output packet
+  const sessions = new Map<string, Tab>()
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- output before the tab's terminal is ready
   const early = new Map<string, Uint8Array[]>()
   const decoders = new Map<string, TextDecoder>() // eslint-disable-line svelte/prefer-svelte-reactivity
@@ -141,6 +147,7 @@
     if (!p) return
     for (const term of terms.values()) term.dispose()
     terms.clear()
+    sessions.clear()
     early.clear()
     decoders.clear()
     tabs = p.items.map((it) => ({
@@ -177,6 +184,10 @@
 
   function compose() {
     if (running) return
+    sessions.clear()
+    terms.clear()
+    early.clear()
+    decoders.clear()
     tabs = []
     runID = ''
   }
@@ -192,14 +203,19 @@
       tab.exit = j.exit
       tab.error = j.error
       if (j.termID && !tab.termID) {
-        tab.termID = j.termID
+        const id = j.termID
+        tab.termID = id
+        sessions.set(id, tab)
+        tab.resize = ptyResizer((cols, rows) =>
+          sessions.has(id) ? termResize(id, cols, rows) : Promise.resolve(),
+        )
         tab.lastAt = Date.now()
         const term = terms.get(tab.serverID)
-        if (term) void termResize(j.termID, term.cols, term.rows)
+        if (term) tab.resize(term.cols, term.rows)
       }
     })
     const offData = onTermData(({ id, b64 }) => {
-      const tab = tabs.find((x) => x.termID === id)
+      const tab = sessions.get(id)
       if (tab) output(tab, decodeOutput(b64))
     })
     return () => {
@@ -211,7 +227,11 @@
   function output(tab: Tab, bytes: Uint8Array) {
     const term = terms.get(tab.serverID)
     if (term) term.write(bytes)
-    else early.set(tab.serverID, [...(early.get(tab.serverID) ?? []), bytes])
+    else {
+      const pending = early.get(tab.serverID)
+      if (pending) pending.push(bytes)
+      else early.set(tab.serverID, [bytes])
+    }
     let dec = decoders.get(tab.serverID)
     if (!dec) decoders.set(tab.serverID, (dec = new TextDecoder()))
     const text = dec.decode(bytes, { stream: true })
@@ -224,37 +244,40 @@
     terms.set(tab.serverID, term)
     for (const b of early.get(tab.serverID) ?? []) term.write(b)
     early.delete(tab.serverID)
+    if (tab.state === 'running') tab.resize?.(term.cols, term.rows)
     term.onData((data) => {
       lastTyped = Date.now()
       if (hasRuntime && tab.termID && tab.state === 'running') void termWrite(tab.termID, data)
     })
     term.onResize(({ cols, rows }) => {
-      if (hasRuntime && tab.termID && tab.state === 'running')
-        void termResize(tab.termID, cols, rows)
+      if (tab.state === 'running') tab.resize?.(cols, rows)
     })
   }
 
   // A clock while it runs, to tell a quiet tab that waits.
   $effect(() => {
-    if (!running) return
+    if (!running || !ctx.showing) return
+    now = Date.now()
     const id = setInterval(() => (now = Date.now()), 500)
     return () => clearInterval(id)
   })
 
   // Bring a waiting tab forward, unless the user is typing somewhere.
-  $effect(() => {
-    void now
-    const order = tabs.map((x) => x.serverID)
-    untrack(() => {
-      if (Date.now() - lastTyped < 3000) return
-      const byID = new Map(tabs.map((x) => [x.serverID, x]))
-      active = nextActive(order, (id) => isWaitingID(byID, id), active)
-    })
-  })
-  const isWaitingID = (byID: Map<string, Tab>, id: string) => {
+  const byID = $derived(new Map(tabs.map((x) => [x.serverID, x])))
+  const order = $derived([...byID.keys()])
+  const isWaitingID = (id: string) => {
     const tab = byID.get(id)
     return tab ? isWaiting(tab) : false
   }
+  $effect(() => {
+    if (!ctx.showing) return
+    void now
+    const ids = order
+    untrack(() => {
+      if (Date.now() - lastTyped < 3000) return
+      active = nextActive(ids, isWaitingID, active)
+    })
+  })
 
   onDestroy(() => {
     if (running) stopAll()
@@ -413,7 +436,11 @@
 
     <div class="screen" class:solid={settings.terminalGpu}>
       {#each tabs as tab (tab.serverID)}
-        <XTerm active={tab.serverID === active} onready={(term) => ready(tab, term)} />
+        <XTerm
+          active={tab.serverID === active && ctx.showing}
+          focusOnShow={ctx.focused}
+          onready={(term) => ready(tab, term)}
+        />
       {/each}
       {#if shown?.refused}
         <div class="note glass-dark" role="status">

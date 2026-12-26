@@ -266,8 +266,9 @@
   /** The folder row under the pointer, if any, for a drag of several. */
   function folderAt(x: number, y: number): Entry | null {
     const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-path]')
-    const p = row?.dataset.path
-    return entries.find((e) => e.path === p && e.dir && e.kind === 'dir') ?? null
+    if (!row || !root?.contains(row)) return null
+    const entry = entries[Number(row.dataset.index)]
+    return entry?.path === row.dataset.path && entry?.dir && entry.kind === 'dir' ? entry : null
   }
   /** The other server's folder a drag is over, highlighted. */
   let dropHover = $state<DropTarget | null>(null)
@@ -875,10 +876,7 @@
       sel,
       entries.map((e) => e.path),
     )
-  const pickedEntries = () => {
-    const picked = new Set(pickedPaths())
-    return entries.filter((e) => picked.has(e.path))
-  }
+  const pickedEntries = () => entries.filter((entry) => sel.paths.has(entry.path))
   /** What the selected rows weigh; folders count once they are measured. */
   const pickedSize = () => {
     const { bytes, atLeast } = selectionSize(pickedEntries(), cell)
@@ -1238,7 +1236,9 @@
                 phase,
                 x,
                 y,
-                many && sel.paths.has(entry.path) ? pickedEntries() : undefined,
+                phase === 'start' && many && sel.paths.has(entry.path)
+                  ? pickedEntries()
+                  : undefined,
               )}
             onmenu={(entry, x, y) => {
               // A right click inside a selection of several acts on all of them.

@@ -49,12 +49,20 @@ export function slotCenter(
   return (i - (count - 1) / 2) * step + part
 }
 
-/**
- * Where each of `count` tiles is centered, in px from the dock's center, with
- * the tiles at `scales` (missing ones at 1). As in Dock.svelte's .slot, a tile
- * of size `tile` grows by its margins, pushing its neighbours aside, and the
- * dock stays centered while it grows. The separator keeps its room.
- */
+/** Translate each tile by the extra width before its center, minus half
+ * the total growth. This keeps the Dock centered without reflowing it. */
+export function slotOffsets(count: number, scales: readonly number[], tile: number) {
+  let extra = 0
+  const shifts = Array.from({ length: count }, (_, i) => {
+    const growth = ((scales[i] ?? 1) - 1) * tile
+    extra += growth
+    return extra - growth / 2
+  })
+  const edge = extra / 2
+  return { shifts: shifts.map((shift) => shift - edge), edge }
+}
+
+/** Centers used for hit testing include the same shifts as the painted tiles. */
 export function slotCenters(
   count: number,
   scales: readonly number[],
@@ -62,14 +70,8 @@ export function slotCenters(
   tile: number,
   sep: Separator | null = null,
 ): number[] {
-  const extra = Array.from({ length: count }, (_, i) => ((scales[i] ?? 1) - 1) * tile)
-  const total = extra.reduce((a, b) => a + b, 0)
-  let before = 0
-  return extra.map((e, i) => {
-    const center = slotCenter(i, count, step, sep) + before + e / 2 - total / 2
-    before += e
-    return center
-  })
+  const { shifts } = slotOffsets(count, scales, tile)
+  return shifts.map((shift, i) => slotCenter(i, count, step, sep) + shift)
 }
 
 /** The slot from min to max whose center (in ascending `centers`) is nearest x. */

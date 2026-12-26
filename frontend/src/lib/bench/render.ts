@@ -91,23 +91,38 @@ async function scroll(run: Run, serverID: string) {
   )
 }
 
-/** Moves the Files window in a slow loop, as dragging it would. */
+/** Exercise the real drag path, including frame batching and the selected drag mode. */
 async function drag(run: Run, serverID: string) {
   const win = await waitFor('the Files window', () =>
     wm.visible(serverID).find((w) => w.appId === 'files'),
   )
-  wm.focus(win.id)
-  const base = { ...wm.frame(win) }
-  await scenario(run, 'drag', () =>
-    measure(SCENARIO_MS, (t) =>
-      wm.setRect(win.id, {
-        ...base,
-        x: base.x + 160 * Math.sin(t / 350),
-        y: base.y + 60 * Math.sin(t / 500),
-      }),
-    ),
+  const bar = await waitFor('the Files title bar', () =>
+    document.querySelector<HTMLElement>(`[data-window="${CSS.escape(win.id)}"] .titlebar`),
   )
-  wm.setRect(win.id, base)
+  const box = bar.getBoundingClientRect()
+  function pointer(type: string, dx = 0, dy = 0) {
+    bar.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        isPrimary: true,
+        pointerType: 'mouse',
+        pointerId: 1,
+        buttons: 1,
+        clientX: box.left + box.width / 2 + dx,
+        clientY: box.top + box.height / 2 + dy,
+      }),
+    )
+  }
+  pointer('pointerdown')
+  try {
+    await scenario(run, 'drag', () =>
+      measure(SCENARIO_MS, (t) =>
+        pointer('pointermove', 160 * Math.sin(t / 350), 60 * Math.sin(t / 500)),
+      ),
+    )
+  } finally {
+    pointer('pointercancel')
+  }
 }
 
 /**

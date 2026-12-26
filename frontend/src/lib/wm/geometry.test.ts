@@ -7,11 +7,26 @@ import {
   MIN_H,
   MIN_W,
   resizeRect,
+  snapTransform,
   snapZone,
   zoneRect,
 } from './geometry'
 
 const area = { x: 0, y: 30, w: 1000, h: 600 }
+
+describe('snapTransform', () => {
+  it('maps the final layout back to the last visible frame, including a partial drag', () => {
+    const from = { x: 165.5, y: 70, width: 750, height: 480 }
+    expect(snapTransform(from, zoneRect('right', area))).toBe(
+      'translate(-334.5px, 40px) scale(1.5, 0.8)',
+    )
+  })
+
+  it('skips a hidden workspace or an unchanged frame', () => {
+    expect(snapTransform({ x: 0, y: 0, width: 0, height: 0 }, area)).toBeNull()
+    expect(snapTransform({ x: 0, y: 30, width: 1000, height: 600 }, area)).toBeNull()
+  })
+})
 
 describe('resizeRect', () => {
   const r = { x: 100, y: 100, w: 500, h: 400 }

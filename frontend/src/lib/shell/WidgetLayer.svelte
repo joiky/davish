@@ -19,6 +19,7 @@
   import { endPress, holdPress, HOLD_MS, movePress, type Press, startPress } from '../widgets/press'
   import { widgetDefs } from '../widgets/registry'
   import { wm } from '../wm/windowManager.svelte'
+  import { pointerFrame } from '../wm/trackPointer'
   import { CELL_H, CELL_W, cellAt, gridOf, slackX } from './iconGrid'
 
   interface Props {
@@ -53,12 +54,13 @@
 
   let press = $state<{
     id: string
+    pointer: number
     /** Where the widget's box was when pressed. */
     boxX: number
     boxY: number
     gesture: Press
   } | null>(null)
-  let drag = $state<{ id: string; dx: number; dy: number } | null>(null)
+  let drag = $state.raw<{ id: string; dx: number; dy: number } | null>(null)
 
   /**
    * Set for the moment after a drag or a hold ends: the click that follows it
@@ -75,15 +77,25 @@
   }
 
   // A hold still pending when the layer goes away must not turn on editing.
-  $effect(() => clearHold)
+  const moves = pointerFrame(onPointerMove)
+  $effect(() => () => {
+    clearHold()
+    moves.cancel()
+  })
 
   function onPointerDown(ev: PointerEvent, item: WidgetItem, box: { x: number; y: number }) {
     // A widget drags as a desktop icon does, in or out of edit mode: a press that
     // moves a few pixels is a drag, one that does not is a click, and one held
     // still turns on editing.
-    if (ev.button !== 0) return
+    if (ev.button !== 0 || !ev.isPrimary || press) return
     clearHold()
-    press = { id: item.id, boxX: box.x, boxY: box.y, gesture: startPress(ev.clientX, ev.clientY) }
+    press = {
+      id: item.id,
+      pointer: ev.pointerId,
+      boxX: box.x,
+      boxY: box.y,
+      gesture: startPress(ev.clientX, ev.clientY),
+    }
     if (!editing) holdTimer = setTimeout(onHold, HOLD_MS)
   }
 
@@ -98,35 +110,34 @@
   // pointer leaves a widget as soon as it is dragged, and capturing it is not
   // something every input path honours.
   function onPointerMove(ev: PointerEvent) {
-    if (!press) return
-    press.gesture = movePress(press.gesture, ev.clientX, ev.clientY)
+    if (!press || ev.pointerId !== press.pointer) return
+    if (!press.gesture.dragging) press.gesture = movePress(press.gesture, ev.clientX, ev.clientY)
     if (!press.gesture.dragging) return
     clearHold()
     drag = { id: press.id, dx: ev.clientX - press.gesture.x, dy: ev.clientY - press.gesture.y }
   }
 
-  function onPointerUp() {
+  function onPointerUp(ev: PointerEvent) {
+    if (!press || ev.pointerId !== press.pointer) return
+    moves.cancel()
+    onPointerMove(ev)
     clearHold()
-    if (press) {
-      const outcome = endPress(press.gesture)
-      const item =
-        outcome === 'drop' && drag
-          ? widgets.of(serverID).find((w) => w.id === press!.id)
-          : undefined
-      if (item && drag) {
-        const cell = dropCell(press.boxX, press.boxY, drag.dx, drag.dy)
-        widgets.move(serverID, item.id, wantFor(cell, item.size, grid), grid)
-      }
-      if (outcome !== 'click') {
-        swallowClick = true
-        setTimeout(() => (swallowClick = false), 0)
-      }
+    const outcome = endPress(press.gesture)
+    const item = draggedWidget
+    if (outcome === 'drop' && item && drag) {
+      const cell = dropCell(press.boxX, press.boxY, drag.dx, drag.dy)
+      widgets.move(serverID, item.id, wantFor(cell, item.size, grid), grid)
+    }
+    if (outcome !== 'click') {
+      swallowClick = true
+      setTimeout(() => (swallowClick = false), 0)
     }
     drag = null
     press = null
   }
 
   function cancelDrag() {
+    moves.cancel()
     clearHold()
     drag = null
     press = null
@@ -139,20 +150,28 @@
     return cellAt(boxX + dx - slackX(wm.area) + CELL_W / 2, boxY + dy + CELL_H / 2, wm.area, grid)
   }
 
-  /** Where the widget being dragged would land, drawn as an outline. */
-  const ghost = $derived.by(() => {
-    if (!drag || !press) return null
-    const item = widgets.of(serverID).find((w) => w.id === drag!.id)
-    if (!item) return null
-    const cell = dropCell(press.boxX, press.boxY, drag.dx, drag.dy)
+  // The other widgets occupy the same cells throughout a drag.
+  const draggingId = $derived(drag?.id)
+  const draggedWidget = $derived(
+    draggingId ? widgets.of(serverID).find((w) => w.id === draggingId) : null,
+  )
+  const occupied = $derived.by(() => {
+    if (!draggingId) return null
     const others = layoutWidgets(
-      widgets.of(serverID).filter((w) => w.id !== item.id),
+      widgets.of(serverID).filter((w) => w.id !== draggingId),
       grid,
     )
-    const taken = new Set(
+    return new Set(
       others.flatMap((p) => (p.at ? cellsOf(p.at).map((c) => `${c.col}:${c.row}`) : [])),
     )
-    const spot = placeWidget(wantFor(cell, item.size, grid), item.size, taken, grid)
+  })
+
+  /** Where the widget being dragged would land, drawn as an outline. */
+  const ghost = $derived.by(() => {
+    const item = draggedWidget
+    if (!drag || !press || !item || !occupied) return null
+    const cell = dropCell(press.boxX, press.boxY, drag.dx, drag.dy)
+    const spot = placeWidget(wantFor(cell, item.size, grid), item.size, occupied, grid)
     return spot ? footprintBox(footprintAt(spot.col, spot.row, item.size, grid), wm.area) : null
   })
 
@@ -167,9 +186,14 @@
 
 <svelte:window
   onkeydown={onKeyDown}
-  onpointermove={onPointerMove}
+  onpointermove={(e) => {
+    if (e.pointerId === press?.pointer) moves.queue(e)
+  }}
   onpointerup={onPointerUp}
-  onpointercancel={cancelDrag}
+  onpointercancel={(e) => {
+    if (e.pointerId === press?.pointer) cancelDrag()
+  }}
+  onblur={cancelDrag}
 />
 
 {#if local}

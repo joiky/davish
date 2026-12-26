@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { approach, magnify, MAX_SCALE, nearestSlot, slotCenter, slotCenters } from './magnify'
+import {
+  approach,
+  magnify,
+  MAX_SCALE,
+  nearestSlot,
+  slotCenter,
+  slotCenters,
+  slotOffsets,
+} from './magnify'
 
 const step = 66
 
@@ -36,6 +44,31 @@ describe('magnify', () => {
     const s = magnify(0, 4, step, { before: 2, size: 16 })
     expect(s[1]).toBeCloseTo(s[2] ?? 0)
     expect(s[1]).toBeLessThan(magnify(0, 4, step)[1] ?? 0)
+  })
+})
+
+describe('slotOffsets', () => {
+  it('spreads the magnified tiles and moves an optional fixed server tile with the far edge', () => {
+    const { shifts, edge } = slotOffsets(4, [1, 1.2, 1.1], 50)
+    expect(edge).toBeCloseTo(7.5)
+    ;[-7.5, -2.5, 5, 7.5].forEach((x, i) => expect(shifts[i]).toBeCloseTo(x))
+  })
+
+  it('leaves a full gap between neighbours, also across the separator', () => {
+    const sep = { before: 3, size: 16 }
+    for (let x = -200; x <= 200; x += 10) {
+      const scales = magnify(x, 7, step, sep)
+      const { shifts } = slotOffsets(7, scales, 56)
+      const c = shifts.map((shift, i) => shift + slotCenter(i, 7, step, sep))
+      for (let i = 1; i < c.length; i++) {
+        const gap = (c[i] ?? 0) - (c[i - 1] ?? 0) - 28 * ((scales[i] ?? 1) + (scales[i - 1] ?? 1))
+        expect(gap).toBeCloseTo(i === sep.before ? 26 : 10)
+      }
+    }
+  })
+
+  it('ignores scales left behind by a closed tile', () => {
+    expect(slotOffsets(1, [1, 1.2], 50)).toEqual({ shifts: [0], edge: 0 })
   })
 })
 

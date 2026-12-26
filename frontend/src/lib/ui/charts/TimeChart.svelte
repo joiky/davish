@@ -65,12 +65,15 @@
     return niceMax(m, { binary, floor })
   })
 
-  const x = (at: number) => ((at - start) / range) * width
+  // Resize the SVG viewport without rebuilding every point of every series.
+  const PLOT_WIDTH = 1000
+  const plotX = (at: number) => ((at - start) / range) * PLOT_WIDTH
+  const x = (at: number) => (plotX(at) * width) / PLOT_WIDTH
   const y = (v: number) => padTop + plotH - (Math.min(Math.max(v, 0), top) / top) * plotH
 
   const paths = $derived(
     series.map((se) => {
-      const pts = visible.map((s) => ({ x: x(s.at), y: y(se.value(s)) }))
+      const pts = visible.map((s) => ({ x: plotX(s.at), y: y(se.value(s)) }))
       return {
         color: se.color,
         line: linePath(pts, times, MAX_GAP),
@@ -133,10 +136,22 @@
 
       <!-- The sample just before the left edge sits at a negative x; the nested
            svg clips it so the line stops at the chart edge, not the card's. -->
-      <svg class="plot" {width} {height}>
+      <svg
+        class="plot"
+        {width}
+        {height}
+        viewBox="0 0 {PLOT_WIDTH} {height}"
+        preserveAspectRatio="none"
+      >
         {#each paths as p, i (i)}
           <path d={p.area} fill={p.color} class="area" />
-          <path d={p.line} stroke={p.color} class="line" class:thin={compact} />
+          <path
+            d={p.line}
+            stroke={p.color}
+            class="line"
+            class:thin={compact}
+            vector-effect="non-scaling-stroke"
+          />
         {/each}
       </svg>
 
@@ -154,7 +169,13 @@
       {:else if !compact}
         {#each paths as p, i (i)}
           {#if p.last}
-            <circle class="dot" cx={p.last.x} cy={p.last.y} r="4" fill={p.color} />
+            <circle
+              class="dot"
+              cx={(p.last.x * width) / PLOT_WIDTH}
+              cy={p.last.y}
+              r="4"
+              fill={p.color}
+            />
           {/if}
         {/each}
       {/if}

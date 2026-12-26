@@ -36,6 +36,7 @@
     get showing() {
       return shown && pageVisible.visible
     },
+    resizing: false,
     startDrag: () => {},
     toggleMaximize: () => {},
   })

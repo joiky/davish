@@ -13,12 +13,16 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 - **Widget Máy chủ**: widget mới liệt kê mọi server theo thứ tự của menu, mỗi server có chữ viết tắt trên nền màu riêng và chấm kết nối, server đang dùng có viền. Bấm để chuyển server; server còn lại mở trong hộp chuyển máy chủ. Cỡ nhỏ là một hàng chữ viết tắt, cỡ vừa có tên. Không đọc gì từ server.
 
 ### Đổi
+- **Di chuyển và đổi kích thước cửa sổ** mượt hơn, kể cả khi Terminal đang in nhiều dữ liệu. Các biểu tượng trên Dock phóng to mà không làm thay đổi bố cục màn hình. Terminal chỉnh số hàng và cột theo kích thước cuối cùng khi thả chuột.
+- **Terminal và Nhật ký** gửi dữ liệu theo từng đợt nhỏ và ngừng chạy bộ hẹn giờ khi không có dữ liệu mới. Các tab và biểu đồ đang ẩn vẫn giữ dữ liệu mà không phải vẽ lại sau mỗi lần cập nhật.
 - **Tự kiểm tra bản mới** mặc định tắt. Davish vẫn giữ lựa chọn đã lưu và bạn có thể kiểm tra thủ công bất cứ lúc nào.
 - **Cột máy chủ thành ngăn kéo ở mép màn hình**: thay cột chấm luôn nằm đó, giờ chỉ còn một tay nắm nhỏ (có chấm cam khi có cảnh báo chưa đọc); bấm vào thì danh sách server trượt ra liền với tay nắm, bấm lần nữa, bấm ra ngoài hoặc Esc thì cất vào. Kéo tay nắm lên xuống hoặc sang mép phải, vị trí được nhớ; Dock bên trái thì tay nắm mặc định ở mép phải. Danh sách cao vừa số server, dòng server đang xem được tô rõ, không còn tooltip đè lên tên. Cột chỉ được tải khi bật.
 - **Mở thêm tab Terminal khi server đã đủ phiên**: server chỉ cho một số phiên trên mỗi kết nối (`MaxSessions` của sshd, mặc định 10). Trước đây tab mới báo "không mở được phiên" như mất kết nối; giờ Davish báo đúng lý do và hiện danh sách tab Terminal đang mở trên server đó (mọi cửa sổ) để đóng bớt, đóng xong thì tab mới tự mở. Logs và các app khác cũng báo đúng lỗi này.
 - **Ô máy chủ trên Dock** giờ hiện chữ viết tắt của server đang dùng trên nền màu riêng của nó, thay vì icon giống hệt app Tất cả server. Nhấp phải chọn **Bỏ khỏi Dock**, hoặc tắt trong Cài đặt → Dock; menu máy chủ và phím tắt vẫn chuyển được server.
 
 ### Sửa
+- **Kéo nhanh cửa sổ** vẫn đi đủ quãng đường dù thả chuột trước khung hình kế tiếp. Hủy thao tác kéo sẽ trả cửa sổ về vị trí cũ.
+- **Nhật ký** hiển thị đúng các dòng đầu tiên trong từng cửa sổ khi mở nhiều luồng cùng lúc.
 - **Terminal trên macOS** không còn bỏ sót ký tự khi bạn nhấn phím kế tiếp trước khi nhả phím trước đó.
 - **Đăng nhập bằng root không còn bị gõ `sudo`** (#596): các nút trong app Packages, nút cài công cụ còn thiếu (Docker, nginx, certbot…) và lượt cập nhật gói trên nhiều server dùng lệnh không có `sudo` khi login là root, nên chạy được trên server không cài `sudo`. Cảm ơn @veneamin-hermes.
 - **Cài bằng Homebrew không còn cảnh báo `postflight` is deprecated** (#583): cask dùng `postflight_steps` mới của Homebrew để gỡ cờ quarantine của app chưa ký.

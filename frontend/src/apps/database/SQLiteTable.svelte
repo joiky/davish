@@ -8,6 +8,7 @@
   import { formatBytes } from '../../lib/format'
   import { t } from '../../lib/i18n'
   import Icon from '../../lib/ui/Icon.svelte'
+  import { horizontalGrip } from '../../lib/ui/horizontalGrip'
   import { backend } from './backend'
 
   interface Props {
@@ -98,7 +99,7 @@
   // Column widths, in pixels, once one is dragged: the table then switches
   // to a fixed layout with every column at its measured width. null is the
   // automatic layout, where each column fits its content up to 320px.
-  let widths = $state<number[] | null>(null)
+  let widths = $state.raw<number[] | null>(null)
   let heads = $state<HTMLTableCellElement[]>([])
   const MIN_W = 48
   const MAX_W = 900
@@ -113,32 +114,32 @@
     return heads.map((h) => h.getBoundingClientRect().width)
   }
 
-  function setWidth(i: number, w: number) {
-    const next = widths ? [...widths] : measured()
-    next[i] = Math.round(Math.min(MAX_W, Math.max(MIN_W, w)))
+  function setWidth(i: number, w: number, base = widths ?? measured()) {
+    const width = Math.round(Math.min(MAX_W, Math.max(MIN_W, w)))
+    if (widths?.[i] === width) return
+    const next = [...base]
+    next[i] = width
     widths = next
   }
 
+  const grip = horizontalGrip()
+
   function startResize(e: PointerEvent, i: number) {
-    if (e.button !== 0) return
-    // No text selection and no sort while the edge is dragged (#497).
-    e.preventDefault()
-    e.stopPropagation()
-    const el = e.currentTarget as HTMLElement
-    el.setPointerCapture(e.pointerId)
-    const start = (widths ?? measured())[i] ?? MIN_W
-    const x0 = e.clientX
-    // In a right-to-left window the edge is on the left of the header.
-    const dir = getComputedStyle(el).direction === 'rtl' ? -1 : 1
-    const move = (ev: PointerEvent) => setWidth(i, start + (ev.clientX - x0) * dir)
-    const end = () => {
-      el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', end)
-      el.removeEventListener('pointercancel', end)
-    }
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', end)
-    el.addEventListener('pointercancel', end)
+    grip(e, () => {
+      // No sort while the edge is dragged (#497).
+      e.stopPropagation()
+      const original = widths
+      const base = widths ?? measured()
+      const start = base[i] ?? MIN_W
+      // In a right-to-left window the edge is on the left of the header.
+      const dir = getComputedStyle(e.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1
+      return {
+        move: (x) => setWidth(i, start + (x - e.clientX) * dir, base),
+        finish(cancelled) {
+          if (cancelled) widths = original
+        },
+      }
+    })
   }
 
   function resizeKey(e: KeyboardEvent, i: number) {

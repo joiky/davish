@@ -65,8 +65,14 @@ type Exit struct {
 	Code int    `json:"code"`
 }
 
-// flushEvery batches output so `cat bigfile` does not flood the webview.
-const flushEvery = 16 * time.Millisecond
+// Bound the data waiting for the webview, even when a command writes faster
+// than a frame can be drawn. The reader blocks when the queue fills.
+const (
+	flushEvery = 16 * time.Millisecond
+	readSize   = 32 << 10
+	batchSize  = 128 << 10
+	queueDepth = 8
+)
 
 // Service owns every terminal session.
 type Service struct {
@@ -292,12 +298,12 @@ func startShell(sess *ssh.Session, cols, rows int, command string) (io.WriteClos
 	return stdin, stdout, nil
 }
 
-// pump forwards output in batches of at most flushEvery until EOF.
+// pump batches bursts, but sends the first echo after idle immediately.
 func (s *Service) pump(id string, r io.Reader) {
-	chunks := make(chan []byte, 64)
+	chunks := make(chan []byte, queueDepth)
 	go func() {
 		defer close(chunks)
-		buf := make([]byte, 32*1024)
+		buf := make([]byte, readSize)
 		for {
 			n, err := r.Read(buf)
 			if n > 0 {
@@ -309,6 +315,11 @@ func (s *Service) pump(id string, r io.Reader) {
 		}
 	}()
 
+	// Leave the initial batching window in place while the caller receives
+	// the new session ID. Stop the clock entirely when the terminal is idle.
+	tick := time.NewTicker(flushEvery)
+	defer tick.Stop()
+	active := true
 	var pending []byte
 	flush := func() {
 		if len(pending) > 0 {
@@ -316,8 +327,6 @@ func (s *Service) pump(id string, r io.Reader) {
 			pending = pending[:0]
 		}
 	}
-	tick := time.NewTicker(flushEvery)
-	defer tick.Stop()
 	for {
 		select {
 		case chunk, ok := <-chunks:
@@ -325,8 +334,35 @@ func (s *Service) pump(id string, r io.Reader) {
 				flush()
 				return
 			}
-			pending = append(pending, chunk...)
+			if !active {
+				pending = chunk
+				flush()
+				tick.Reset(flushEvery)
+				active = true
+				continue
+			}
+			size := len(pending) + len(chunk)
+			if size > batchSize {
+				<-tick.C
+				flush()
+			} else if size > readSize && size > cap(pending) {
+				// Reserve a full batch only for sustained output.
+				buf := make([]byte, len(pending), batchSize)
+				copy(buf, pending)
+				pending = buf
+			}
+			if pending == nil {
+				pending = chunk
+			} else {
+				pending = append(pending, chunk...)
+			}
 		case <-tick.C:
+			if len(pending) == 0 {
+				tick.Stop()
+				active = false
+				pending = nil
+				continue
+			}
 			flush()
 		}
 	}

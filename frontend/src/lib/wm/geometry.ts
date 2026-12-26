@@ -87,6 +87,15 @@ export interface Box {
   height: number
 }
 
+/** Start a snap with the new layout drawn at the old bounds, then animate to identity. */
+export function snapTransform(from: Box, to: Rect): string | null {
+  if (from.width <= 0 || from.height <= 0 || to.w <= 0 || to.h <= 0) return null
+  const dx = from.x - to.x
+  const dy = from.y - to.y
+  if (!dx && !dy && from.width === to.w && from.height === to.h) return null
+  return `translate(${dx}px, ${dy}px) scale(${from.width / to.w}, ${from.height / to.h})`
+}
+
 /** How far b's centre lies from a's, e.g. a window's from its dock tile. */
 export function centerOffset(a: Box, b: Box): { dx: number; dy: number } {
   return {

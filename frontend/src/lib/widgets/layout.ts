@@ -83,14 +83,24 @@ export function placeWidget(
   const { cols, rows } = WIDGET_SIZES[size]
   const maxCol = grid.cols - cols
   const maxRow = grid.rows - TOP_ROWS - rows
+  const free = (col: number, row: number) =>
+    !cellsOf(footprintAt(col, row, size, grid)).some((c) => taken.has(key(c)))
+  if (
+    Number.isInteger(want.col) &&
+    Number.isInteger(want.row) &&
+    want.col >= 0 &&
+    want.col <= maxCol &&
+    want.row >= 0 &&
+    want.row <= maxRow &&
+    free(want.col, want.row)
+  )
+    return { col: want.col, row: want.row }
   let best: Cell | null = null
   let bestDistance = Infinity
   for (let col = 0; col <= maxCol; col++) {
     for (let row = 0; row <= maxRow; row++) {
-      const f = footprintAt(col, row, size, grid)
-      if (cellsOf(f).some((c) => taken.has(key(c)))) continue
-      const d = Math.hypot(col - want.col, row - want.row)
-      if (d < bestDistance) {
+      const d = (col - want.col) ** 2 + (row - want.row) ** 2
+      if (d < bestDistance && free(col, row)) {
         best = { col, row }
         bestDistance = d
       }

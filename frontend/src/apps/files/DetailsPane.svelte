@@ -10,6 +10,7 @@
   import { formatBytes } from '../../lib/format'
   import { locale, t } from '../../lib/i18n'
   import Icon from '../../lib/ui/Icon.svelte'
+  import { horizontalGrip } from '../../lib/ui/horizontalGrip'
   import { clampDetailsWidth, settings } from '../../lib/stores/settings.svelte'
   import { accountName, accountsOf, fullDate, kindOf, permText } from './details'
   import type { SizeCell } from './folderSizes'
@@ -91,27 +92,23 @@
   // width is kept once the drag ends.
   let width = $state(settings.filesDetailsWidth)
   let pane = $state<HTMLElement>()
+  const grip = horizontalGrip()
+
   function startResize(ev: PointerEvent) {
-    if (ev.button !== 0) return
-    ev.preventDefault()
-    const grip = ev.currentTarget as HTMLElement
-    grip.setPointerCapture(ev.pointerId)
-    const startX = ev.clientX
-    const startW = width
-    // The pane sits on the right, or on the left in Arabic.
-    const sign = pane && getComputedStyle(pane).direction === 'rtl' ? 1 : -1
-    const move = (e: PointerEvent) =>
-      (width = clampDetailsWidth(startW + sign * (e.clientX - startX)))
-    const end = () => {
-      grip.removeEventListener('pointermove', move)
-      grip.removeEventListener('pointerup', end)
-      grip.removeEventListener('pointercancel', end)
-      settings.set('filesDetailsWidth', width)
-    }
-    grip.addEventListener('pointermove', move)
-    grip.addEventListener('pointerup', end)
-    grip.addEventListener('pointercancel', end)
+    grip(ev, () => {
+      const start = width
+      // The pane sits on the right, or on the left in Arabic.
+      const sign = pane && getComputedStyle(pane).direction === 'rtl' ? 1 : -1
+      return {
+        move: (x) => (width = clampDetailsWidth(start + sign * (x - ev.clientX))),
+        finish(cancelled) {
+          if (cancelled) width = start
+          else if (width !== start) settings.set('filesDetailsWidth', width)
+        },
+      }
+    })
   }
+
   function resizeKey(ev: KeyboardEvent) {
     const step = ev.key === 'ArrowLeft' ? 16 : ev.key === 'ArrowRight' ? -16 : 0
     if (!step || !pane) return
@@ -294,6 +291,7 @@
 
   /* The edge next to the list, dragged to resize. */
   .grip {
+    touch-action: none;
     position: absolute;
     inset-block: 0;
     inset-inline-start: -3px;

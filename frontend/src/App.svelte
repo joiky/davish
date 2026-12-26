@@ -27,12 +27,17 @@
   $effect(() => {
     const root = document.documentElement
     const knobs = perfCheck.probing ?? settings.knobs
-    root.dataset.theme = resolveTheme(settings.theme, systemDark.current)
     // While a window is dragged in the simple mode, the light look is painted.
     const lite = wm.dragLite
     root.dataset.perfBlur = String(knobs.blur && !lite)
     root.dataset.perfOpaque = String(knobs.opaque || lite)
     root.dataset.perfShadow = lite ? 'short' : knobs.shadow
+  })
+
+  $effect(() => {
+    const root = document.documentElement
+    const knobs = perfCheck.probing ?? settings.knobs
+    root.dataset.theme = resolveTheme(settings.theme, systemDark.current)
     // The picture is read from disk only when the preset lets it show.
     if (knobs.wallpaperImage) void wallpaperImage.ensure()
     const mode = wallpaperMode(knobs, wallpaperImage.has)

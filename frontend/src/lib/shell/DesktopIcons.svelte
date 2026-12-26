@@ -16,6 +16,7 @@
     openTerminalAt,
   } from '../wm/intents.svelte'
   import { wm } from '../wm/windowManager.svelte'
+  import { trackPointer } from '../wm/trackPointer'
   import { reservedFor } from '../widgets/actions'
   import { cellAt, cellPosition, gridOf, layout } from './iconGrid'
   import { hasChanged, needsConfirm, simulateRun } from './shortcutActions'
@@ -40,8 +41,9 @@
   const cells = $derived(layout(items, grid, reserved))
 
   let selected = $state<string | null>(null)
-  let drag = $state<{ path: string; dx: number; dy: number } | null>(null)
-  let press: { path: string; x: number; y: number; pointer: number } | null = null
+  let drag = $state.raw<{ path: string; dx: number; dy: number } | null>(null)
+  let cancel: (() => void) | undefined
+  $effect(() => () => cancel?.())
   let dialog = $state<{ item: Shortcut; target: ShortcutTarget; serverID: string } | null>(null)
   let missing = $state<Shortcut | null>(null)
   let menu = $state<{ item: Shortcut; x: number; y: number } | null>(null)
@@ -160,31 +162,23 @@
   }
 
   function onPointerDown(ev: PointerEvent, item: Shortcut) {
-    if (ev.button !== 0) return
-    press = { path: item.path, x: ev.clientX, y: ev.clientY, pointer: ev.pointerId }
-  }
-
-  function onPointerMove(ev: PointerEvent) {
-    if (!press || ev.pointerId !== press.pointer) return
-    const dx = ev.clientX - press.x
-    const dy = ev.clientY - press.y
-    if (!drag && Math.hypot(dx, dy) < DRAG_START) return
-    ;(ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId)
-    drag = { path: press.path, dx, dy }
-  }
-
-  function onPointerUp(ev: PointerEvent) {
-    if (drag) {
-      shortcuts.move(
-        serverID,
-        drag.path,
-        cellAt(ev.clientX, ev.clientY, wm.area, grid),
-        grid,
-        reserved,
-      )
-    }
-    drag = null
-    press = null
+    if (ev.button !== 0 || !ev.isPrimary || cancel) return
+    const owner = serverID
+    cancel = trackPointer(
+      ev,
+      (e) => {
+        drag = { path: item.path, dx: e.clientX - ev.clientX, dy: e.clientY - ev.clientY }
+      },
+      (cancelled) => {
+        cancel = undefined
+        if (drag && !cancelled && owner === serverID) {
+          const cell = cellAt(ev.clientX + drag.dx, ev.clientY + drag.dy, wm.area, grid)
+          shortcuts.move(owner, drag.path, cell, grid, reserved)
+        }
+        drag = null
+      },
+      DRAG_START,
+    )
   }
 
   // A key the icon acts on stops here: Delete removes the shortcut, never
@@ -249,9 +243,6 @@
           onkeydown={(e) => onKeyDown(e, item)}
           oncontextmenu={(e) => onContextMenu(e, item)}
           onpointerdown={(e) => onPointerDown(e, item)}
-          onpointermove={onPointerMove}
-          onpointerup={onPointerUp}
-          onpointercancel={onPointerUp}
         >
           <ShortcutTile
             icon={iconOf(item)}

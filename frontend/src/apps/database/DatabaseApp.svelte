@@ -29,6 +29,7 @@
   import Empty from '../../lib/ui/Empty.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
   import { sidebarWidth, storedSidebar } from '../../lib/ui/split'
+  import { horizontalGrip } from '../../lib/ui/horizontalGrip'
   import { techIcons } from '../../lib/ui/techIcons'
   import ActionMenu from '../../lib/ui/ActionMenu.svelte'
   import NotInstalled from '../../lib/ui/NotInstalled.svelte'
@@ -608,23 +609,28 @@
   let nav = $state<HTMLElement>()
   let resizing = $state(false)
 
-  function sideTo(x: number) {
-    const box = shell?.getBoundingClientRect()
+  const grip = horizontalGrip()
+
+  function sideTo(x: number, box = shell?.getBoundingClientRect()) {
     if (!box) return
     sideW = sidebarWidth(lang === 'ar' ? box.right - x : x - box.left) ?? sideW
   }
 
   function sideDown(e: PointerEvent) {
-    if (e.button !== 0) return
-    e.preventDefault()
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    resizing = true
-  }
-
-  function sideUp() {
-    if (!resizing) return
-    resizing = false
-    save(sideKey, sideW)
+    grip(e, () => {
+      const box = shell?.getBoundingClientRect()
+      if (!box) return
+      const start = sideW
+      resizing = true
+      return {
+        move: (x) => sideTo(x, box),
+        finish(cancelled) {
+          resizing = false
+          if (cancelled) sideW = start
+          else save(sideKey, sideW)
+        },
+      }
+    })
   }
 
   function sideKeyDown(e: KeyboardEvent) {
@@ -931,9 +937,6 @@
     title={t.common.resizeSidebar}
     tabindex="0"
     onpointerdown={sideDown}
-    onpointermove={(e) => resizing && sideTo(e.clientX)}
-    onpointerup={sideUp}
-    onpointercancel={sideUp}
     ondblclick={() => {
       sideW = null
       save(sideKey, null)
@@ -1922,6 +1925,7 @@
 
   /* A wide grab area over the sidebar's border, lit while hovered or held. */
   .resizer {
+    touch-action: none;
     position: relative;
     z-index: 1;
     flex: none;

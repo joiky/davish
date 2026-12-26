@@ -41,6 +41,7 @@
   import { absoluteCwd, cwdFromTitle, fitPath, parseOsc7, tabCwd } from './cwd'
   import DeployProgress from './DeployProgress.svelte'
   import { MockShell } from './mockShell'
+  import { ptyResizer } from './resize'
   import { schemeFor } from './schemes'
   import SessionLimitDialog from './SessionLimitDialog.svelte'
   import { mayType, multiline as isMultiline } from './typeInput'
@@ -76,6 +77,7 @@
     title?: string
     /** Remote PTY session, while one is open. */
     session?: string
+    resize?: ReturnType<typeof ptyResizer>
     starting?: boolean
     /** The session dropped or failed to open; waits for the user to reopen it. */
     lost?: 'dropped' | 'failed'
@@ -106,6 +108,8 @@
   const views: Record<number, XTerm> = {}
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- holds xterm instances; Tab.ready carries the reactivity
   const terms = new Map<number, Terminal>()
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- route output without scanning every window's tabs
+  const sessions = new Map<string, Tab>()
 
   // Undo modes a dead full-screen program left on (alternate screen, mouse
   // reporting, hidden cursor) so the notice and the next shell show normally.
@@ -177,9 +181,7 @@
       // Ctrl-C ends the deploy line, which then prints no end mark.
       if (tab.deploy && data.includes('\x03')) deploys.stop(tab.deploy)
     })
-    term.onResize(({ cols, rows }) => {
-      if (tab.session) void termResize(tab.session, cols, rows)
-    })
+    term.onResize(({ cols, rows }) => tab.resize?.(cols, rows))
     term.onTitleChange((title) => {
       tab.title = title
       const cwd = tab.osc7 ? null : cwdFromTitle(title)
@@ -234,25 +236,29 @@
       if (import.meta.env.MODE === 'mobile' && !tab.local && tmuxOn()) {
         tab.tmux ??= tmuxSession(tabs.filter((x) => x !== tab).map((x) => x.tmux))
       }
+      const { cols, rows } = term
       const start = tab.local
-        ? termStartLocal(term.cols, term.rows, settings.terminalPrompt)
-        : termStart(
-            win.serverID,
-            term.cols,
-            term.rows,
-            settings.terminalPrompt,
-            tab.startDir,
-            tab.tmux,
-          )
+        ? termStartLocal(cols, rows, settings.terminalPrompt)
+        : termStart(win.serverID, cols, rows, settings.terminalPrompt, tab.startDir, tab.tmux)
       start
         .then((id) => {
+          if (terms.get(tab.id) !== term) {
+            void termClose(id).catch(() => {})
+            return
+          }
+          sessions.set(id, tab)
           tab.session = id
+          tab.resize = ptyResizer((c, r) =>
+            sessions.has(id) ? termResize(id, c, r) : Promise.resolve(),
+          )
+          if (term.cols !== cols || term.rows !== rows) tab.resize(term.cols, term.rows)
           if (limited === tab.id) limited = null
           // Typed once the prompt is drawn: input written earlier is echoed
           // by the terminal before the prompt, so it looks misplaced.
           if (tab.startInput) typeWhenQuiet(tab, 3000)
         })
         .catch((e: unknown) => {
+          if (terms.get(tab.id) !== term) return
           if (!tab.local && toUserError(e).code === 'CONN_SESSION_LIMIT') {
             // The server's MaxSessions: offer to close other tabs instead.
             if (limited !== tab.id) term.write(`\r\n\x1b[33m${t.terminal.limit.waiting}\x1b[0m\r\n`)
@@ -303,15 +309,19 @@
   $effect(() => {
     if (!hasRuntime) return
     const offData = onTermData(({ id, b64 }) => {
-      const tab = tabs.find((x) => x.session === id)
+      const tab = sessions.get(id)
       if (!tab) return
       terms.get(tab.id)?.write(decodeOutput(b64))
       if (tab.startInput) typeWhenQuiet(tab, 250)
     })
     const offExit = onTermExit(({ id, code }) => {
-      const tab = tabs.find((x) => x.session === id)
+      const tab = sessions.get(id)
       if (!tab) return
+      sessions.delete(id)
+      tab.resize = undefined
       tab.session = undefined
+      clearTimeout(quiet.get(tab.id))
+      quiet.delete(tab.id)
       if (tab.deploy) deploys.stop(tab.deploy)
       // -1: the connection dropped, not the shell; keep the tab to reopen it.
       // A shell on this computer has no connection: it ended, so the tab closes.
@@ -330,7 +340,11 @@
     return () => {
       offData()
       offExit()
-      for (const tab of tabs) if (tab.session) void termClose(tab.session)
+      for (const id of sessions.keys()) void termClose(id).catch(() => {})
+      sessions.clear()
+      terms.clear()
+      for (const timer of quiet.values()) clearTimeout(timer)
+      quiet.clear()
     }
   })
 
@@ -392,6 +406,9 @@
     if (i === -1) return Promise.resolve()
     if (limited === id) limited = null
     const session = tabs[i]?.session
+    if (session) sessions.delete(session)
+    clearTimeout(quiet.get(id))
+    quiet.delete(id)
     const closed = session ? termClose(session).catch(() => {}) : Promise.resolve()
     const nonce = tabs[i]?.deploy
     if (nonce) {
@@ -718,7 +735,8 @@
   {#each tabs as tab (tab.id)}
     <XTerm
       bind:this={() => views[tab.id], (v) => (views[tab.id] = v)}
-      active={tab.id === activeId}
+      active={tab.id === activeId && ctx.showing}
+      focusOnShow={ctx.focused && !palette}
       onready={(term) => connect(tab, term)}
       onpick={pick}
       onkeep={keep}
