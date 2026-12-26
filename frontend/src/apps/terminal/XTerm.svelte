@@ -15,6 +15,7 @@
   import PopupMenu from '../../lib/ui/PopupMenu.svelte'
   import { TypedTail } from './abbrev'
   import { shellKeys } from './keyGate'
+  import { macKeyHandler } from './macInput'
   import { separatorMask, splitSeparators } from './powerline'
   import { DAVISH_ANSI, schemeFor, schemeTheme } from './schemes'
 
@@ -297,7 +298,6 @@
     })
     const f = new FitAddon()
     t.loadAddon(f)
-    t.attachCustomKeyEventHandler(keyEvent)
     const tell = () => onword?.(t.buffer.active.type === 'normal' ? typed.word() : '')
     t.onData((data) => {
       typed.feed(data)
@@ -306,6 +306,9 @@
     // The echo moves the cursor a moment after the key: the list follows it.
     t.onCursorMove(tell)
     t.open(host)
+    t.attachCustomKeyEventHandler(
+      isMac && import.meta.env.MODE !== 'mobile' ? macKeyHandler(t, keyEvent) : keyEvent,
+    )
     keepCellColors(t)
     fixRows(t)
     paintCursor()
