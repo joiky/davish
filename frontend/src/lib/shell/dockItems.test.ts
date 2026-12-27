@@ -52,6 +52,9 @@ describe('moveItem', () => {
 })
 
 describe('DEFAULT_PINS', () => {
+  it('places the assistant next to Terminal', () => {
+    expect(DEFAULT_PINS.slice(0, 2)).toEqual(['terminal', 'assistant'])
+  })
   it('names only apps the dock can show', () => {
     const ids = dockApps.map((a) => a.id)
     for (const id of DEFAULT_PINS) expect(ids).toContain(id)

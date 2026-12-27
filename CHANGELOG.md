@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Trợ lý trên Dock và thanh bên Terminal cho chọn Codex hoặc Claude Code, đăng nhập qua CLI trên máy bạn và đọc máy chủ đã chọn.
 - Nút sao chép trong menu máy chủ mở bản sao để chỉnh sửa với tên có thêm đuôi `-copy`.
 - **Thanh bên Terminal** có tab trò chuyện và lệnh đã lưu. Tìm, thu gọn theo thẻ và sắp xếp hai chiều ngay trong tab hiện tại.
 - **Gửi danh sách máy chủ sang điện thoại bằng mã QR**: All servers → **Gửi sang điện thoại** hiện mã chứa các máy chủ đang liệt kê và các máy nhảy chúng cần; app điện thoại quét (từ All servers, hoặc ngay màn hình đầu) là có. Mã không chứa mật khẩu, passphrase, khóa, đường dẫn file khóa, ProxyCommand hay ghi chú: trên điện thoại bạn đăng nhập bằng khóa tạo hoặc nhập ở đó, hoặc bằng mật khẩu. Hộp thoại nói rõ mã để lộ gì: tên, địa chỉ và user.

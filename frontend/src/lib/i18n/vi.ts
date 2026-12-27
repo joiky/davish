@@ -1409,17 +1409,14 @@ const vi = {
         runs: [],
       },
       assistant: {
-        does: 'Hỏi về một máy chủ bằng lời của bạn; Claude Code của chính bạn đọc nó bằng các công cụ chỉ đọc của Davish rồi giải thích.',
+        does: 'Hỏi về máy chủ này qua công cụ Davish.',
         actions: [
-          'Hỏi vì sao máy chủ chậm, cái gì làm đầy ổ đĩa, vì sao container khởi động lại',
-          'Xem từng công cụ agent đã dùng và những gì nó đọc được',
-          'Chạy lệnh một dòng trong câu trả lời bằng Terminal: lệnh được gõ sẵn, bạn tự nhấn Enter',
-          'Dùng Claude Code đã cài và đăng nhập trên máy này; không cần khóa API trong Davish',
+          'Chọn nhà cung cấp AI',
+          'Đăng nhập bằng CLI chính thức trên máy này. Nhấn Enter trong tab cục bộ rồi quay lại kiểm tra.',
         ],
         keys: [],
         runs: [
-          'Các công cụ của Cài đặt → AI agent (MCP), chỉ cho máy chủ này, mỗi lần có trong Nhật ký lệnh với tên AI agent (MCP)',
-          'Trên máy này: claude, không có công cụ dựng sẵn nào, không dùng cài đặt của bạn, không lưu gì',
+          'Câu hỏi và kết quả công cụ, kể cả nhật ký, được gửi cho nhà cung cấp đã chọn và có thể tính vào gói của bạn. CLI có thể lưu lịch sử riêng.',
         ],
       },
       widgets: {
@@ -3932,8 +3929,7 @@ const vi = {
     send: 'Hỏi',
     stop: 'Dừng',
     emptyTitle: (name: string) => `Hỏi bất cứ gì về ${name}`,
-    emptyHint:
-      'Claude Code của bạn đọc máy chủ bằng các công cụ chỉ đọc của Davish, rồi giải thích những gì nó thấy.',
+    emptyHint: 'Hỏi về máy chủ này qua công cụ Davish.',
     suggestions: [
       'Vì sao máy chủ này chậm?',
       'Cái gì đang làm đầy ổ đĩa?',
@@ -3963,14 +3959,14 @@ const vi = {
     copied: 'Đã sao chép',
     noticeTitle: 'Trước khi hỏi',
     noticeBody:
-      'Những gì công cụ đọc được (log, tên tiến trình, cấu hình) sẽ đi tới nhà cung cấp AI mà Claude Code của bạn dùng, và tính vào gói của bạn; Davish không tự gửi gì. Agent chỉ đọc được máy chủ này, chỉ qua công cụ của Davish: không thay đổi được gì, không chạy được lệnh tự nghĩ ra.',
+      'Câu hỏi và kết quả công cụ, kể cả nhật ký, được gửi cho nhà cung cấp đã chọn và có thể tính vào gói của bạn. CLI có thể lưu lịch sử riêng.',
     noticeOk: 'Đã hiểu',
-    notFound: 'Chưa cài Claude Code',
-    notFoundHint:
-      'Cài Claude Code, chạy claude một lần trong terminal để đăng nhập, rồi kiểm tra lại.',
-    unsupported: 'Claude Code này quá cũ',
-    unsupportedHint: 'Cập nhật (claude update), rồi kiểm tra lại.',
-    broken: 'Claude Code không khởi động được',
+    choose: 'Chọn nhà cung cấp AI',
+    signIn: 'Đăng nhập trên máy',
+    localLogin:
+      'Đăng nhập bằng CLI chính thức trên máy này. Nhấn Enter trong tab cục bộ rồi quay lại kiểm tra.',
+    failed: 'Kiểm tra CLI và trạng thái đăng nhập.',
+    setup: 'Cài hoặc cập nhật CLI đã chọn rồi kiểm tra lại.',
     pathLabel: 'Đường dẫn tới claude',
     pathHint: 'Chỉ cần khi nó được cài ở chỗ khác thường.',
     using: (version: string) => `Đang dùng ${version}`,

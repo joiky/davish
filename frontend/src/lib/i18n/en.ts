@@ -1426,17 +1426,14 @@ const en = {
         runs: [],
       },
       assistant: {
-        does: "Ask about a server in your own words; your own Claude Code reads it with Davish's read-only tools and explains.",
+        does: 'Ask about this server using Davish tools.',
         actions: [
-          'Ask why a server is slow, what fills the disk, why a container restarts',
-          'See each tool the agent used and what it read',
-          'Run a one-line command from an answer in Terminal: it is typed, you press Enter',
-          'Uses Claude Code installed on this computer and signed in; no API key in Davish',
+          'Choose an AI provider',
+          'Sign in with the official CLI on this computer. Press Enter in the local tab, then return here and check again.',
         ],
         keys: [],
         runs: [
-          'The tools of Settings → AI agents (MCP), for this server only, each in the Command log as AI agent (MCP)',
-          'On this computer: claude, with no built-in tool, no settings of yours and nothing saved',
+          'Questions and tool results, including logs, are shared with the selected provider and may count against your plan. The CLI may keep its own history.',
         ],
       },
       widgets: {
@@ -3965,8 +3962,7 @@ const en = {
     send: 'Ask',
     stop: 'Stop',
     emptyTitle: (name: string) => `Ask anything about ${name}`,
-    emptyHint:
-      "Your Claude Code reads the server with Davish's read-only tools, then explains what it found.",
+    emptyHint: 'Ask about this server using Davish tools.',
     suggestions: [
       'Why is this server slow?',
       'What is filling up the disk?',
@@ -3996,14 +3992,14 @@ const en = {
     copied: 'Copied',
     noticeTitle: 'Before you ask',
     noticeBody:
-      "What the tools read (logs, process names, configuration) goes to the AI provider your Claude Code uses, and counts against your plan; Davish sends nothing itself. The agent reads only this server, only through Davish's tools: it cannot change anything or run commands of its own.",
+      'Questions and tool results, including logs, are shared with the selected provider and may count against your plan. The CLI may keep its own history.',
     noticeOk: 'Got it',
-    notFound: 'Claude Code is not installed',
-    notFoundHint:
-      'Install Claude Code, run claude once in a terminal to sign in, then check again.',
-    unsupported: 'This Claude Code is too old',
-    unsupportedHint: 'Update it (claude update), then check again.',
-    broken: 'Claude Code did not start',
+    choose: 'Choose an AI provider',
+    signIn: 'Sign in locally',
+    localLogin:
+      'Sign in with the official CLI on this computer. Press Enter in the local tab, then return here and check again.',
+    failed: 'Check the local CLI and your login.',
+    setup: 'Install or update the selected CLI, then check again.',
     pathLabel: 'Path to claude',
     pathHint: 'Only when it is installed somewhere unusual.',
     using: (version: string) => `Using ${version}`,

@@ -8,6 +8,7 @@
  */
 export const DEFAULT_PINS: readonly string[] = [
   'terminal',
+  'assistant',
   'files',
   'monitor',
   'services',

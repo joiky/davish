@@ -22,16 +22,16 @@ export function ApacheList(arg1) {
   return window['go']['app']['App']['ApacheList'](arg1);
 }
 
-export function AssistantFind(arg1) {
-  return window['go']['app']['App']['AssistantFind'](arg1);
+export function AssistantFind(arg1, arg2) {
+  return window['go']['app']['App']['AssistantFind'](arg1, arg2);
 }
 
 export function AssistantSend(arg1, arg2) {
   return window['go']['app']['App']['AssistantSend'](arg1, arg2);
 }
 
-export function AssistantStart(arg1, arg2) {
-  return window['go']['app']['App']['AssistantStart'](arg1, arg2);
+export function AssistantStart(arg1, arg2, arg3) {
+  return window['go']['app']['App']['AssistantStart'](arg1, arg2, arg3);
 }
 
 export function AssistantStop(arg1) {

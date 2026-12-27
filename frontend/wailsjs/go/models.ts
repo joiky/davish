@@ -566,6 +566,7 @@ export namespace appimport {
 export namespace assistant {
 	
 	export class Info {
+	    login?: string;
 	    path: string;
 	    version: string;
 	    problem: string;
@@ -577,6 +578,7 @@ export namespace assistant {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.login = source["login"];
 	        this.path = source["path"];
 	        this.version = source["version"];
 	        this.problem = source["problem"];

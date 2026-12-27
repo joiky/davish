@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
 
-  import type { AssistantInfo } from '../../lib/api/assistant'
+  import { load, save } from '../../lib/stores/persist'
+  import { providers, type Provider, type AssistantInfo } from '../../lib/api/assistant'
   import { copyText } from '../../lib/api/clipboard'
   import { toUserError } from '../../lib/api/errors'
   import { hasRuntime } from '../../lib/api/runtime'
@@ -11,7 +12,7 @@
   import { settings } from '../../lib/stores/settings.svelte'
   import Empty from '../../lib/ui/Empty.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
-  import { openTerminalAt } from '../../lib/wm/intents.svelte'
+  import { openLocalLogin, openTerminalAt } from '../../lib/wm/intents.svelte'
   import TitleBar from '../../lib/wm/TitleBar.svelte'
   import MarkdownView from '../files/MarkdownView.svelte'
   import type { AppProps } from '../types'
@@ -24,23 +25,32 @@
   const server = $derived(servers.list.find((s) => s.id === win.serverID))
   const connected = $derived(!hasRuntime || server?.state === 'connected')
 
-  // Claude Code, as the backend found it; null while it looks.
+  const choices = Object.keys(providers) as Provider[]
+  const previous = load<Provider | null>('aiProvider', null)
+  let provider = $state<Provider | null>(previous && choices.includes(previous) ? previous : null)
   let info = $state<AssistantInfo | null>(null)
   let cliPath = $state(untrack(() => settings.assistantCli))
-
+  let noticeSeen = $state(load('aiNotice', false))
+  let revision = 0
   async function find() {
+    const id = ++revision
     info = null
-    info = await backend.find(settings.assistantCli).catch((e: unknown): AssistantInfo => ({
-      path: '',
-      version: '',
-      problem: 'broken',
-      detail: toUserError(e).message,
-    }))
+    if (!provider) return
+    const result = await backend
+      .find(provider, settings.assistantCli)
+      .catch((): AssistantInfo => ({ path: '', version: '', problem: 'broken' }))
+    if (id === revision) info = result
   }
   void find()
-
+  function choose(value: Provider | null) {
+    if (chat.busy) return
+    newChat()
+    provider = value
+    if (value) save('aiProvider', value)
+    void find()
+  }
   function savePath() {
-    settings.set('assistantCli', cliPath.trim())
+    if (provider === 'claude') settings.set('assistantCli', cliPath.trim())
     void find()
   }
 
@@ -50,7 +60,9 @@
   let list = $state<HTMLElement>()
   let copied = $state<string | null>(null)
 
-  $effect(() => backend.onEvent((e) => chat.apply(e)))
+  $effect(() =>
+    backend.onEvent((e) => chat.apply(e.failed && !e.text ? { ...e, text: a.failed } : e)),
+  )
 
   // Follow the answer as it grows.
   $effect(() => {
@@ -62,13 +74,13 @@
 
   async function ask(text: string) {
     text = text.trim()
-    if (!text || chat.busy || starting || !connected) return
+    if (!provider || !text || chat.busy || starting || !connected) return
     input = ''
     chat.ask(text)
     try {
       if (!chat.session || chat.ended) {
         starting = true
-        chat.session = await backend.start(win.serverID, settings.assistantCli)
+        chat.session = await backend.start(provider, win.serverID, settings.assistantCli)
       }
       await backend.send(chat.session, text)
     } catch (e) {
@@ -156,45 +168,75 @@
 {/snippet}
 
 <div class="body">
-  {#if info === null}
+  {#if provider}
+    <div class="provider">
+      <button class="btn btn-sm" disabled={chat.busy} onclick={() => choose(null)}>
+        <Icon name="zap" size={13} />{providers[provider]}<Icon name="chevronDown" size={12} />
+      </button>
+      {#if info?.login}
+        <button
+          class="plain"
+          title={info.login}
+          onclick={() => openLocalLogin(win.serverID, info?.login ?? '')}>{a.signIn}</button
+        >
+      {/if}
+    </div>
+  {/if}
+  {#if !provider}
+    <div class="choose">
+      <Icon name="zap" size={26} />
+      <strong>{a.choose}</strong>
+      {#each choices as key (key)}
+        <button onclick={() => choose(key)}>
+          <span>{providers[key]}</span>
+          <Icon name="chevronRight" size={14} />
+        </button>
+      {/each}
+      <p>{a.localLogin}</p>
+    </div>
+  {:else if info === null}
     <Empty icon="zap" title={a.looking} />
   {:else if info.problem}
     <div class="setup">
       <Empty
         icon="warning"
-        title={info.problem === 'notFound'
-          ? a.notFound
-          : info.problem === 'unsupported'
-            ? a.unsupported
-            : a.broken}
-        hint={info.problem === 'notFound'
-          ? a.notFoundHint
-          : info.problem === 'unsupported'
-            ? a.unsupportedHint
-            : info.detail}
+        title={info.problem === 'signedOut' ? a.signIn : a.failed}
+        hint={info.problem === 'signedOut' ? a.localLogin : a.setup}
       />
-      <label class="path">
-        <span>{a.pathLabel}</span>
-        <input
-          class="input"
-          bind:value={cliPath}
-          placeholder="/usr/local/bin/claude"
-          spellcheck="false"
-          autocomplete="off"
-        />
-        <small>{a.pathHint}</small>
-      </label>
+      {#if info.login}
+        <code>{info.login}</code>
+        <button class="btn" onclick={() => openLocalLogin(win.serverID, info?.login ?? '')}
+          >{a.signIn}</button
+        >
+      {/if}
+      {#if provider === 'claude'}
+        <label class="path">
+          <span>{a.pathLabel}</span>
+          <input
+            class="input"
+            bind:value={cliPath}
+            placeholder="/usr/local/bin/claude"
+            spellcheck="false"
+            autocomplete="off"
+          />
+          <small>{a.pathHint}</small>
+        </label>
+      {/if}
       <button class="btn btn-primary" onclick={savePath}>{t.install.check}</button>
     </div>
   {:else}
-    {#if !settings.assistantNoticeSeen}
+    {#if !noticeSeen}
       <div class="notice" role="note">
         <div>
           <strong>{a.noticeTitle}</strong>
           <p>{a.noticeBody}</p>
         </div>
-        <button class="btn btn-sm" onclick={() => settings.set('assistantNoticeSeen', true)}
-          >{a.noticeOk}</button
+        <button
+          class="btn btn-sm"
+          onclick={() => {
+            noticeSeen = true
+            save('aiNotice', true)
+          }}>{a.noticeOk}</button
         >
       </div>
     {/if}
@@ -286,6 +328,51 @@
 </div>
 
 <style>
+  .provider {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .provider .plain {
+    margin: 0;
+  }
+  .choose {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    width: min(380px, 100%);
+    margin: auto;
+    padding: 22px;
+  }
+  .choose strong {
+    font-size: var(--text-lg);
+    margin-bottom: 6px;
+  }
+  .choose p,
+  .setup code {
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .choose button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--divider);
+    background: var(--surface);
+    font-weight: 600;
+  }
+  .choose button:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
   .title {
     flex: 1;
     overflow: hidden;

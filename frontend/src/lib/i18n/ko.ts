@@ -1429,17 +1429,14 @@ const ko = {
         runs: [],
       },
       assistant: {
-        does: '서버에 대해 자연스럽게 물어보세요. 사용자의 Claude Code가 Davish의 읽기 전용 도구로 읽고 설명합니다.',
+        does: 'Davish 도구로 이 서버에 대해 질문하세요.',
         actions: [
-          '서버가 왜 느린지, 무엇이 디스크를 채우는지, 컨테이너가 왜 재시작되는지 물어보기',
-          '에이전트가 사용한 도구와 읽은 내용을 하나씩 보기',
-          '답변의 한 줄 명령을 터미널에서 실행: 명령이 입력되고 Enter는 직접 누름',
-          '이 컴퓨터에 설치되고 로그인된 Claude Code 사용, Davish에 API 키 불필요',
+          'AI 제공업체 선택',
+          '이 컴퓨터에서 공식 CLI로 로그인하세요. 로컬 탭에서 Enter를 누르고 로그인 후 돌아와 다시 확인하세요.',
         ],
         keys: [],
         runs: [
-          '설정 → AI 에이전트(MCP)의 도구를 이 서버에만 사용하며, 모두 명령 기록에 AI 에이전트(MCP)로 남음',
-          '이 컴퓨터에서: 기본 도구 없이, 사용자 설정 없이, 아무것도 저장하지 않는 claude',
+          '질문과 로그를 포함한 도구 결과가 선택한 제공업체에 전달되며 요금제 사용량에 포함될 수 있습니다. CLI에서 별도로 기록을 저장할 수 있습니다.',
         ],
       },
       widgets: {
@@ -3948,8 +3945,7 @@ const ko = {
     send: '질문',
     stop: '중지',
     emptyTitle: (name: string) => `${name}에 대해 무엇이든 물어보세요`,
-    emptyHint:
-      '사용자의 Claude Code가 Davish의 읽기 전용 도구로 서버를 읽은 뒤 찾은 내용을 설명합니다.',
+    emptyHint: 'Davish 도구로 이 서버에 대해 질문하세요.',
     suggestions: [
       '이 서버는 왜 느린가요?',
       '무엇이 디스크를 채우고 있나요?',
@@ -3979,14 +3975,14 @@ const ko = {
     copied: '복사됨',
     noticeTitle: '질문하기 전에',
     noticeBody:
-      '도구가 읽은 내용(로그, 프로세스 이름, 설정)은 사용자의 Claude Code가 쓰는 AI 제공업체로 전송되며 요금제에 포함됩니다. Davish는 직접 아무것도 보내지 않습니다. 에이전트는 Davish의 도구로 이 서버만 읽을 수 있으며, 아무것도 바꾸거나 스스로 만든 명령을 실행할 수 없습니다.',
+      '질문과 로그를 포함한 도구 결과가 선택한 제공업체에 전달되며 요금제 사용량에 포함될 수 있습니다. CLI에서 별도로 기록을 저장할 수 있습니다.',
     noticeOk: '확인',
-    notFound: 'Claude Code가 설치되어 있지 않습니다',
-    notFoundHint:
-      'Claude Code를 설치하고 터미널에서 claude를 한 번 실행해 로그인한 뒤 다시 확인하세요.',
-    unsupported: '이 Claude Code는 너무 오래되었습니다',
-    unsupportedHint: '업데이트(claude update)한 뒤 다시 확인하세요.',
-    broken: 'Claude Code를 시작하지 못했습니다',
+    choose: 'AI 제공업체 선택',
+    signIn: '로컬 로그인',
+    localLogin:
+      '이 컴퓨터에서 공식 CLI로 로그인하세요. 로컬 탭에서 Enter를 누르고 로그인 후 돌아와 다시 확인하세요.',
+    failed: '로컬 CLI와 로그인 상태를 확인하세요.',
+    setup: '선택한 CLI를 설치하거나 업데이트한 후 다시 확인하세요.',
     pathLabel: 'claude 경로',
     pathHint: '특이한 위치에 설치된 경우에만 필요합니다.',
     using: (version: string) => `${version} 사용 중`,

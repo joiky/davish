@@ -1470,17 +1470,14 @@ const fr = {
         runs: [],
       },
       assistant: {
-        does: 'Posez une question sur un serveur avec vos mots ; votre propre Claude Code le lit avec les outils en lecture seule de Davish et explique.',
+        does: 'Interrogez ce serveur avec les outils Davish.',
         actions: [
-          'Demandez pourquoi un serveur est lent, ce qui remplit le disque, pourquoi un conteneur redémarre',
-          'Voyez chaque outil utilisé par l’agent et ce qu’il a lu',
-          'Lancez dans Terminal une commande d’une ligne d’une réponse : elle est tapée, vous appuyez sur Entrée',
-          'Utilise le Claude Code installé et connecté sur cet ordinateur ; aucune clé d’API dans Davish',
+          'Choisir un fournisseur IA',
+          'Utilisez la CLI officielle sur cet ordinateur. Appuyez sur Entrée dans l’onglet local puis revenez vérifier la connexion.',
         ],
         keys: [],
         runs: [
-          'Les outils de Réglages → Agents IA (MCP), pour ce serveur seulement, chacun dans le Journal des commandes sous Agent IA (MCP)',
-          'Sur cet ordinateur : claude, sans outil intégré, sans vos réglages et sans rien enregistrer',
+          'Le fournisseur choisi reçoit les questions et les résultats, y compris les journaux. Votre forfait peut être décompté et la CLI peut conserver un historique.',
         ],
       },
       widgets: {
@@ -4072,8 +4069,7 @@ const fr = {
     send: 'Demander',
     stop: 'Arrêter',
     emptyTitle: (name: string) => `Demandez ce que vous voulez sur ${name}`,
-    emptyHint:
-      'Votre Claude Code lit le serveur avec les outils en lecture seule de Davish, puis explique ce qu’il a trouvé.',
+    emptyHint: 'Interrogez ce serveur avec les outils Davish.',
     suggestions: [
       'Pourquoi ce serveur est-il lent ?',
       'Qu’est-ce qui remplit le disque ?',
@@ -4103,14 +4099,14 @@ const fr = {
     copied: 'Copié',
     noticeTitle: 'Avant de demander',
     noticeBody:
-      'Ce que lisent les outils (journaux, noms de processus, configuration) est envoyé au fournisseur d’IA utilisé par votre Claude Code et compte dans votre forfait ; Davish n’envoie rien lui-même. L’agent ne lit que ce serveur, uniquement avec les outils de Davish : il ne peut rien modifier ni lancer ses propres commandes.',
+      'Le fournisseur choisi reçoit les questions et les résultats, y compris les journaux. Votre forfait peut être décompté et la CLI peut conserver un historique.',
     noticeOk: 'Compris',
-    notFound: 'Claude Code n’est pas installé',
-    notFoundHint:
-      'Installez Claude Code, lancez claude une fois dans un terminal pour vous connecter, puis vérifiez à nouveau.',
-    unsupported: 'Ce Claude Code est trop ancien',
-    unsupportedHint: 'Mettez-le à jour (claude update), puis vérifiez à nouveau.',
-    broken: 'Claude Code n’a pas démarré',
+    choose: 'Choisir un fournisseur IA',
+    signIn: 'Connexion locale',
+    localLogin:
+      'Utilisez la CLI officielle sur cet ordinateur. Appuyez sur Entrée dans l’onglet local puis revenez vérifier la connexion.',
+    failed: 'Vérifiez la CLI locale et votre connexion.',
+    setup: 'Installez ou mettez à jour la CLI choisie, puis réessayez.',
     pathLabel: 'Chemin de claude',
     pathHint: 'Seulement s’il est installé à un endroit inhabituel.',
     using: (version: string) => `Utilise ${version}`,

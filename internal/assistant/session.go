@@ -82,6 +82,7 @@ type Config struct {
 	// Self is the Davish program, which the agent starts as `Davish mcp`.
 	Self  string
 	Grant Granter
+	Tools func(string) []mcp.Tool
 	Emit  func(Event)
 	Log   *slog.Logger
 	// LookPath and Environ default to exec.LookPath and os.Environ.
@@ -91,6 +92,7 @@ type Config struct {
 
 // Info is what the Assistant window shows before a conversation.
 type Info struct {
+	Login   string `json:"login,omitempty"`
 	Path    string `json:"path"`
 	Version string `json:"version"`
 	// Problem is "", "notFound", "unsupported" or "broken".
@@ -172,8 +174,10 @@ type session struct {
 	config   string
 	done     chan struct{}
 
-	mu    sync.Mutex
-	asked bool
+	mu        sync.Mutex
+	asked     bool
+	questions chan string
+	busy      bool
 }
 
 func newID() (string, error) {
@@ -336,6 +340,20 @@ func (m *Manager) Send(id, text string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.questions != nil {
+		if s.busy {
+			return errors.New("assistant: already answering")
+		}
+		select {
+		case <-s.done:
+			return errors.New("assistant: conversation has ended")
+		case s.questions <- text:
+			s.busy = true
+			return nil
+		default:
+			return errors.New("assistant: already answering")
+		}
+	}
 	if !s.asked {
 		text = fmt.Sprintf("[Davish: this conversation is about the server with id %q; call list_servers to see it.]\n\n%s", s.serverID, text)
 		s.asked = true
@@ -360,6 +378,10 @@ func (m *Manager) Stop(id string) {
 		return
 	}
 	s.revoke() // no more tool calls, whatever the agent does next
+	if s.questions != nil {
+		<-s.done
+		return
+	}
 	_ = s.stdin.Close()
 	select {
 	case <-s.done:

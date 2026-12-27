@@ -71,6 +71,7 @@ const GO_APPS: readonly AppId[] = [
   'servers',
   'snippets',
   'widgets',
+  'assistant',
 ]
 
 /** Go menu keys, with Shift. */

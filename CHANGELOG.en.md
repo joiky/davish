@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Choose Codex or Claude Code from the Dock or Terminal sidebar. Use local CLI sign-in and inspect the selected server with Davish tools.
 - The copy button in the server picker opens an editable duplicate with `-copy` appended to its name.
 - **Terminal sidebar** replaces the Commands menu with searchable, collapsible tags, reversible sorting and a chat tab. Type or run a command in the current tab.
 - **Send your servers to the phone with a QR code**: All servers → **Send to phone** shows a code with the servers listed and the jump servers they need; the phone app scans it (from All servers, or its first screen) and adds them. No password, passphrase or key is in it, nor the key file's path, ProxyCommand or notes: on the phone you log in with a key made or imported there, or with the password. The dialog says what the code does reveal: names, addresses and users.

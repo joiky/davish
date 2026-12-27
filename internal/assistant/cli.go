@@ -59,6 +59,10 @@ func Places(home, goos string) []string {
 // absolute path to a program), else claude on PATH, else the first of
 // Places that is a program.
 func Find(override, home string, lookPath func(string) (string, error)) (string, error) {
+	return findProgram(override, lookPath, Places(home, runtime.GOOS))
+}
+
+func findProgram(override string, lookPath func(string) (string, error), places []string) (string, error) {
 	if override != "" {
 		if !filepath.IsAbs(override) || !isProgram(override) {
 			return "", fmt.Errorf("%w: %s is not a program", ErrNotFound, override)
@@ -68,7 +72,7 @@ func Find(override, home string, lookPath func(string) (string, error)) (string,
 	if p, err := lookPath("claude"); err == nil && filepath.IsAbs(p) && isProgram(p) {
 		return p, nil
 	}
-	for _, p := range Places(home, runtime.GOOS) {
+	for _, p := range places {
 		if isProgram(p) {
 			return p, nil
 		}

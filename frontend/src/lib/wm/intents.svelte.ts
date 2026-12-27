@@ -78,6 +78,8 @@ export function openAudit(serverID: string) {
 }
 
 export interface TerminalRequest {
+  /** Local CLI login is never sent over SSH. */
+  local?: boolean
   serverID: string
   /** Folder to start in; the home folder when not given. */
   dir?: string
@@ -99,6 +101,11 @@ export interface TerminalRequest {
 
 /** Folders waiting for a terminal tab; the Terminal app takes them. */
 export const terminalRequests = new WindowRequests<TerminalRequest>()
+
+export function openLocalLogin(serverID: string, input: string) {
+  const win = focusTerminal(serverID)
+  if (win) terminalRequests.list.push({ serverID, input, local: true, windowId: win.id })
+}
 
 /**
  * Opens a terminal tab in dir, in serverID's Terminal window. input is

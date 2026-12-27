@@ -1470,17 +1470,14 @@ const de = {
         runs: [],
       },
       assistant: {
-        does: 'Frag in eigenen Worten nach einem Server; dein eigenes Claude Code liest ihn mit den schreibgeschützten Werkzeugen von Davish und erklärt es.',
+        does: 'Frage mit Davish-Werkzeugen nach diesem Server.',
         actions: [
-          'Frag, warum ein Server langsam ist, was die Platte füllt, warum ein Container neu startet',
-          'Sieh jedes Werkzeug, das der Agent benutzt hat, und was es gelesen hat',
-          'Einen einzeiligen Befehl aus einer Antwort im Terminal ausführen: Er wird eingetippt, du drückst Enter',
-          'Nutzt das auf diesem Computer installierte und angemeldete Claude Code; kein API-Schlüssel in Davish',
+          'KI-Anbieter wählen',
+          'Nutze die offizielle CLI auf diesem Computer. Drücke im lokalen Tab die Eingabetaste und prüfe danach hier die Anmeldung.',
         ],
         keys: [],
         runs: [
-          'Die Werkzeuge aus Einstellungen → KI-Agenten (MCP), nur für diesen Server, jedes im Befehlsprotokoll als KI-Agent (MCP)',
-          'Auf diesem Computer: claude, ohne eingebaute Werkzeuge, ohne deine Einstellungen und ohne etwas zu speichern',
+          'Fragen und Ergebnisse einschließlich Protokollen gehen an den Anbieter und können auf dein Kontingent angerechnet werden. Die CLI kann einen eigenen Verlauf speichern.',
         ],
       },
       widgets: {
@@ -4080,8 +4077,7 @@ const de = {
     send: 'Fragen',
     stop: 'Stopp',
     emptyTitle: (name: string) => `Frag alles über ${name}`,
-    emptyHint:
-      'Dein Claude Code liest den Server mit den schreibgeschützten Werkzeugen von Davish und erklärt dann, was es gefunden hat.',
+    emptyHint: 'Frage mit Davish-Werkzeugen nach diesem Server.',
     suggestions: [
       'Warum ist dieser Server langsam?',
       'Was füllt die Festplatte?',
@@ -4111,14 +4107,14 @@ const de = {
     copied: 'Kopiert',
     noticeTitle: 'Bevor du fragst',
     noticeBody:
-      'Was die Werkzeuge lesen (Logs, Prozessnamen, Konfiguration), geht an den KI-Anbieter, den dein Claude Code nutzt, und zählt zu deinem Tarif; Davish selbst sendet nichts. Der Agent liest nur diesen Server und nur über die Werkzeuge von Davish: Er kann nichts ändern und keine eigenen Befehle ausführen.',
+      'Fragen und Ergebnisse einschließlich Protokollen gehen an den Anbieter und können auf dein Kontingent angerechnet werden. Die CLI kann einen eigenen Verlauf speichern.',
     noticeOk: 'Verstanden',
-    notFound: 'Claude Code ist nicht installiert',
-    notFoundHint:
-      'Installiere Claude Code, führe claude einmal in einem Terminal aus, um dich anzumelden, und prüfe dann erneut.',
-    unsupported: 'Dieses Claude Code ist zu alt',
-    unsupportedHint: 'Aktualisiere es (claude update) und prüfe dann erneut.',
-    broken: 'Claude Code ist nicht gestartet',
+    choose: 'KI-Anbieter wählen',
+    signIn: 'Lokal anmelden',
+    localLogin:
+      'Nutze die offizielle CLI auf diesem Computer. Drücke im lokalen Tab die Eingabetaste und prüfe danach hier die Anmeldung.',
+    failed: 'Prüfe die lokale CLI und deine Anmeldung.',
+    setup: 'Installiere oder aktualisiere die gewählte CLI und prüfe erneut.',
     pathLabel: 'Pfad zu claude',
     pathHint: 'Nur wenn es an einem ungewöhnlichen Ort installiert ist.',
     using: (version: string) => `Verwendet ${version}`,

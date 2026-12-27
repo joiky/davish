@@ -50,6 +50,7 @@ type Env struct {
 type Controller struct {
 	env  Env
 	host *Host
+	deps Deps
 
 	mu   sync.Mutex
 	cfg  Config
@@ -60,7 +61,7 @@ type Controller struct {
 // deps.Gate is set per connection: the controller itself for outside
 // agents, one server for a Grant.
 func NewController(env Env, deps Deps) *Controller {
-	c := &Controller{env: env}
+	c := &Controller{env: env, deps: deps}
 	c.host = NewHost(env.SocketDir, func(g Gate) *Server {
 		d := deps
 		d.Gate = g
@@ -154,6 +155,14 @@ func (c *Controller) Close() { c.host.Stop() }
 // stops every call. revoke ends it.
 func (c *Controller) Grant(serverID string) (token string, revoke func(), err error) {
 	return c.host.Grant(oneServer{c: c, id: serverID})
+}
+
+// ReadTools binds the same read-only tools to one conversation without
+// creating a socket or sharing the external MCP allow list.
+func (c *Controller) ReadTools(serverID string) []Tool {
+	d := c.deps
+	d.Gate = oneServer{c: c, id: serverID}
+	return d.tools()
 }
 
 // oneServer is the Gate of a Grant: the one server, while Davish is unlocked.

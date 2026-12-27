@@ -36,6 +36,16 @@ describe('dockPins', () => {
     expect(memory.get('davish:dock:pinned')).toBe(JSON.stringify(['files', 'terminal']))
   })
 
+  it('adds the AI icon once to an existing Terminal Dock, respecting later removals', async () => {
+    memory.clear()
+    memory.set('davish:dock:pins', JSON.stringify({ pins: [{ id: 'terminal' }, { id: 'files' }] }))
+    await fresh()
+    expect(dockPins.idsOn('s')).toEqual(['terminal', 'assistant', 'files'])
+    dockPins.apply('unpinAll', 'assistant', 's')
+    await fresh()
+    expect(dockPins.idsOn('s')).toEqual(['terminal', 'files'])
+  })
+
   it('keeps an emptied Dock empty after a restart', async () => {
     memory.set('davish:dock:pinned', JSON.stringify(['files']))
     await fresh()

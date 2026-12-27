@@ -89,7 +89,7 @@
   let nextId = 1
   const tabAt = (req?: TerminalRequest, local = false): Tab => ({
     id: nextId++,
-    local,
+    local: req?.local ?? local,
     cwd: req?.dir ?? '~',
     startDir: req?.dir,
     startInput: req?.input,

@@ -54,7 +54,7 @@ func TestFind(t *testing.T) {
 	}
 	home := t.TempDir()
 	none := func(string) (string, error) { return "", errors.New("no") }
-	if _, err := Find("", home, none); !errors.Is(err, ErrNotFound) {
+	if _, err := findProgram("", none, []string{filepath.Join(home, "claude")}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("empty home: %v", err)
 	}
 	local := filepath.Join(home, ".local", "bin", "claude")

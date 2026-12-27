@@ -5,6 +5,8 @@ import {
   assistantStart,
   assistantStop,
   type AssistantInfo,
+  providers,
+  type Provider,
 } from '../../lib/api/assistant'
 import { onAssistantEvent, type AssistantEvent } from '../../lib/api/events'
 import { hasRuntime } from '../../lib/api/runtime'
@@ -62,16 +64,16 @@ async function demoTurn(session: string) {
 let demoID = 0
 
 export const backend = {
-  find: (cliPath: string): Promise<AssistantInfo> =>
+  find: (provider: Provider, cliPath: string): Promise<AssistantInfo> =>
     hasRuntime
-      ? assistantFind(cliPath)
+      ? assistantFind(provider, cliPath)
       : Promise.resolve({
-          path: '/Users/davi/.local/bin/claude',
-          version: '2.1.280 (Claude Code)',
+          path: provider,
+          version: providers[provider],
           problem: '',
         }),
-  start: (serverID: string, cliPath: string): Promise<string> =>
-    hasRuntime ? assistantStart(serverID, cliPath) : Promise.resolve(`demo-${++demoID}`),
+  start: (provider: Provider, serverID: string, cliPath: string): Promise<string> =>
+    hasRuntime ? assistantStart(provider, serverID, cliPath) : Promise.resolve(`demo-${++demoID}`),
   send: (id: string, text: string): Promise<void> => {
     if (hasRuntime) return assistantSend(id, text)
     void demoTurn(id)

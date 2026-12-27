@@ -1,18 +1,20 @@
 // Typed wrappers for the Assistant bindings (internal/app/assistant.go).
 import * as App from '../../../wailsjs/go/app/App'
 
-/** What the Assistant knows of the user's Claude Code. */
+export const providers = { codex: 'Codex', claude: 'Claude Code' } as const
+export type Provider = keyof typeof providers
 export interface AssistantInfo {
   path: string
+  login?: string
   version: string
   /** '' when it can run; otherwise why not. */
-  problem: '' | 'notFound' | 'unsupported' | 'broken'
+  problem: '' | 'notFound' | 'unsupported' | 'broken' | 'signedOut'
   detail?: string
 }
 
-export const assistantFind = (cliPath: string) =>
-  App.AssistantFind(cliPath) as Promise<AssistantInfo>
-export const assistantStart = (serverID: string, cliPath: string) =>
-  App.AssistantStart(serverID, cliPath)
+export const assistantFind = (provider: Provider, cliPath: string) =>
+  App.AssistantFind(provider, cliPath) as Promise<AssistantInfo>
+export const assistantStart = (provider: Provider, serverID: string, cliPath: string) =>
+  App.AssistantStart(provider, serverID, cliPath)
 export const assistantSend = (id: string, text: string) => App.AssistantSend(id, text)
 export const assistantStop = (id: string) => App.AssistantStop(id)

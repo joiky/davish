@@ -284,8 +284,6 @@ export const apps: AppDef[] = [
     load: () => import('./ollama/OllamaApp.svelte'),
     dock: false,
   },
-  // The user's Claude Code reading this server (ADR 0049); in Launchpad,
-  // not pinned to the Dock.
   {
     id: 'assistant',
     label: t.apps.assistant,
@@ -293,7 +291,6 @@ export const apps: AppDef[] = [
     theme: 'light',
     size: { w: 720, h: 640 },
     load: () => import('./assistant/AssistantApp.svelte'),
-    dock: false,
   },
   {
     id: 'deploy',

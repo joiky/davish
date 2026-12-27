@@ -27,6 +27,9 @@ const (
 
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(fakeEnv); mode != "" {
+		if mode == Codex {
+			os.Exit(fakeCodex())
+		}
 		os.Exit(fakeClaude(mode))
 	}
 	os.Exit(m.Run())

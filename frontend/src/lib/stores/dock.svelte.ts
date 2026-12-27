@@ -34,6 +34,20 @@ class DockPins {
     pinsFrom(load<{ pins: unknown }>(KEY, { pins: null }).pins, load(LEGACY, [...DEFAULT_PINS])),
   )
 
+  constructor() {
+    // Upgrade saved desktop pins once. An intentionally empty Dock stays empty,
+    // and removing the assistant after the upgrade sticks.
+    if (!load('dock:assistantOffered', false)) {
+      const index = this.pins.findIndex((p) => p.id === 'terminal')
+      if (index >= 0 && !this.pins.some((p) => p.id === 'assistant')) {
+        const pins = [...this.pins]
+        pins.splice(index + 1, 0, { id: 'assistant' })
+        this.#set(pins)
+      }
+      save('dock:assistantOffered', true)
+    }
+  }
+
   has(id: string, serverID: string): boolean {
     return this.scope(id, serverID) !== 'off'
   }
