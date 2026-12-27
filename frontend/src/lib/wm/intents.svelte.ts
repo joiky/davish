@@ -118,8 +118,9 @@ export function openTerminalAt(
 
 /**
  * Types the user's own command (a saved command, or a line typed in
- * Spotlight) at the prompt of a new tab, as written: a saved command may hold
- * several lines. Never for text built from a server's answer.
+ * Spotlight) in a new tab unless run was requested and a remote tab is ready.
+ * Saved commands may span several lines.
+ * Never for text built from a server's answer.
  */
 export function typeOwnCommand(serverID: string, command: string, run = false) {
   const win = focusTerminal(serverID)

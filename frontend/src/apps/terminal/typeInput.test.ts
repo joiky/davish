@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isTypable, mayType, multiline } from './typeInput'
+import { isTypable, mayType, multiline, runInCurrentTab } from './typeInput'
 
 describe('isTypable', () => {
   it('accepts an ordinary command, spaces, quotes and Unicode', () => {
@@ -47,5 +47,31 @@ describe('multiline', () => {
     expect(multiline('ls\nrm -rf x')).toBe(true)
     expect(multiline('ls\r')).toBe(true)
     expect(multiline('echo "a\\nb"')).toBe(false)
+  })
+})
+
+describe('runInCurrentTab', () => {
+  const request = { serverID: 's1', own: true, run: true, input: 'pwd' }
+  it('pastes and submits once in the existing remote session', () => {
+    const events: string[] = []
+    const term = {
+      paste: (text: string) => events.push(text),
+      input: (key: string) => events.push(key),
+      focus: () => events.push('focus'),
+    }
+    expect(runInCurrentTab(request, {}, term)).toBe(true)
+    expect(events).toEqual(['pwd', '\r', 'focus'])
+  })
+
+  it('leaves local, unavailable and prefilled tabs alone and preserves insert-only requests', () => {
+    const unexpected = () => {
+      throw new Error('unexpected terminal input')
+    }
+    const term = { paste: unexpected, input: unexpected, focus: unexpected }
+    expect(runInCurrentTab(request, { local: true }, term)).toBe(false)
+    expect(runInCurrentTab(request, {}, undefined)).toBe(false)
+    expect(runInCurrentTab(request, { startInput: 'ls' }, term)).toBe(false)
+    expect(runInCurrentTab({ ...request, run: false }, {}, term)).toBe(false)
+    expect(runInCurrentTab({ ...request, own: false }, {}, term)).toBe(false)
   })
 })

@@ -1,3 +1,6 @@
+import type { Terminal } from '@xterm/xterm'
+import type { TerminalRequest } from '../../lib/wm/intents.svelte'
+
 // A command Davish types at the prompt for the user to read and confirm
 // with Enter (Run in Terminal, Edit with sudo, a Docker line...). It often
 // holds a file or folder name, and a name can hold keystrokes: Ctrl-U erases
@@ -25,3 +28,18 @@ export const mayType = (input: string, own = false): boolean => own || isTypable
  * break in a shell without bracketed paste: it is shown first.
  */
 export const multiline = (text: string): boolean => /[\r\n]/.test(text)
+
+/** Only an explicit saved-command run targets the current remote shell.
+ * Paste and Enter go through the same ordered input queue as the keyboard. */
+export function runInCurrentTab(
+  req: TerminalRequest,
+  tab: { local?: boolean; startInput?: string } | undefined,
+  term: Pick<Terminal, 'paste' | 'input' | 'focus'> | undefined,
+): boolean {
+  if (!req.own || !req.run || !req.input || !tab || tab.local || tab.startInput || !term)
+    return false
+  term.paste(req.input)
+  term.input('\r')
+  term.focus()
+  return true
+}

@@ -44,7 +44,7 @@
   import { ptyResizer } from './resize'
   import { schemeFor } from './schemes'
   import SessionLimitDialog from './SessionLimitDialog.svelte'
-  import { mayType, multiline as isMultiline } from './typeInput'
+  import { mayType, multiline as isMultiline, runInCurrentTab } from './typeInput'
   import XTerm from './XTerm.svelte'
   import { tmuxOn, tmuxSession } from '../../mobile/tmux'
 
@@ -171,11 +171,11 @@
       if (m && m.nonce === tab.deploy) deploys.apply(m)
       return true
     })
+    terms.set(tab.id, term)
     if (!hasRuntime) {
       mock(tab, term)
       return
     }
-    terms.set(tab.id, term)
     term.onData((data) => {
       send(tab, data)
       // Ctrl-C ends the deploy line, which then prints no end mark.
@@ -400,7 +400,11 @@
   $effect(() => {
     if (!terminalRequests.waiting(win)) return
     untrack(() => {
-      for (const req of terminalRequests.take(win)) newTab(req)
+      for (const req of terminalRequests.take(win)) {
+        const tab = activeTab
+        const term = tab && (!hasRuntime || tab.session) ? terms.get(tab.id) : undefined
+        if (!runInCurrentTab(req, tab, term)) newTab(req)
+      }
     })
   })
 
