@@ -516,6 +516,7 @@
 
   const desktop = import.meta.env.MODE !== 'mobile'
   let side = $state(desktop && load('terminalSide', true))
+  let draggingSide = $state(false)
   let sideWidth = $state(load('terminalSideWidth', 320))
   let commands = $state(load('terminalCommands', false))
   function toggleSide() {
@@ -805,6 +806,7 @@
       <XTerm
         bind:this={() => views[tab.id], (v) => (views[tab.id] = v)}
         active={tab.id === activeId && ctx.showing}
+        liveResize={draggingSide}
         focusOnShow={ctx.focused && !palette}
         onready={(term) => connect(tab, term)}
         onpick={tab.program ? undefined : pick}
@@ -902,6 +904,7 @@
       <panel.default
         {win}
         bind:width={sideWidth}
+        bind:dragging={draggingSide}
         bind:commands
         {toggleSide}
         tab={activeTab && !activeTab.local && (!hasRuntime || activeTab.session)

@@ -75,6 +75,22 @@ describe('terminal layout', () => {
     vi.unstubAllGlobals()
   })
 
+  it('fits each visible divider drag frame and drops a stale pending fit', () => {
+    let live = false
+    const fit = vi.fn()
+    const stop = observeTerminalSize({} as HTMLElement, fit, () => live)
+    resize(700, 400)
+    live = true
+    resize(680, 400)
+    resize(660, 400)
+    expect(fit).toHaveBeenCalledTimes(2)
+    resize(0, 0)
+    live = false
+    vi.runAllTimers()
+    expect(fit).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
   it('fits only the final size, even through a long stream of changes', () => {
     const fit = vi.fn()
     const stop = observeTerminalSize({} as HTMLElement, fit)

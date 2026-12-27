@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Reflow terminal text while dragging the sidebar and keep Davish prompt timestamps aligned to the right when space allows.
 - Reflow the active terminal line when the sidebar opens or closes so text uses the available width.
 - Show CLI sign-in failures directly in chat and remove the local sign-in button.
 - Query installed Codex, Claude Code and agy CLIs for model choices and supported options in both chat views.

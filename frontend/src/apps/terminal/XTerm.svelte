@@ -18,12 +18,14 @@
   import { shellKeys } from './keyGate'
   import { macKeyHandler } from './macInput'
   import { separatorMask, splitSeparators } from './powerline'
+  import { installPromptClock } from './promptClock'
   import { fitText, keepGridStyle, observeTerminalSize } from './resize'
   import { DAVISH_ANSI, schemeFor, schemeTheme } from './schemes'
 
   interface Props {
     /** Whether this terminal is the visible tab; hidden ones keep their buffer. */
     active: boolean
+    liveResize?: boolean
     /** A restored background window must not steal focus from the front one. */
     focusOnShow?: boolean
     onready: (term: Terminal) => void
@@ -44,6 +46,7 @@
 
   let {
     active,
+    liveResize = false,
     focusOnShow = true,
     onready,
     onpick,
@@ -302,6 +305,7 @@
     if (!host) return
     const t = new Terminal({
       reflowCursorLine: true,
+      allowProposedApi: true, // Right-anchored prompt decorations.
       allowTransparency: true,
       // A steady bar by default, as in macOS Terminal; the same shape whether
       // the terminal has focus or not. Settings can change both.
@@ -327,6 +331,7 @@
     // The echo moves the cursor a moment after the key: the list follows it.
     t.onCursorMove(tell)
     t.open(host)
+    installPromptClock(t)
     t.attachCustomKeyEventHandler(
       isMac && import.meta.env.MODE !== 'mobile' ? macKeyHandler(t, keyEvent) : keyEvent,
     )
@@ -448,7 +453,11 @@
     if (ready && active && host && term && !ctx.resizing) {
       fitText(term, fit)
       fitCursor(term)
-      return observeTerminalSize(host, () => fitText(term, fit))
+      return observeTerminalSize(
+        host,
+        () => fitText(term, fit),
+        () => liveResize,
+      )
     }
   })
 

@@ -45,7 +45,6 @@ __davish_seg() {
 	fi
 	__davish_line+="${__davish_e}[48;2;${bg};38;2;${__davish_dark}m ${text} "
 	__davish_prev=$bg
-	(( __davish_width += ${#text} + 3 ))
 }
 
 # Says the folder as OSC 7. Only what would end the sequence early, or read
@@ -68,7 +67,6 @@ __davish_precmd() {
 	__davish_t0=
 
 	typeset -g __davish_line='' __davish_prev=''
-	typeset -gi __davish_width=0
 	if (( EUID == 0 )); then
 		__davish_seg "$__davish_root" "${USER:-root}@${HOST%%.*}"
 	else
@@ -92,11 +90,9 @@ __davish_precmd() {
 	fi
 	[[ -n $status_line ]] && __davish_line+=" ${status_line}${__davish_e}[0m"
 
-	# The clock sits on the right while it fits; status width is a rough guess.
+	# Send the timestamp with its row. Davish anchors it to the current right edge.
 	strftime -s clock '%H:%M' $EPOCHSECONDS
-	if (( __davish_width + 24 < ${COLUMNS:-80} )); then
-		__davish_line+="${__davish_e}[$(( COLUMNS - 7 ))G${__davish_e}[38;2;${__davish_muted}m"$''" ${clock}${__davish_e}[0m"
-	fi
+	__davish_line+="${__davish_e}]7762;${clock}"$'\a'
 	print -r -- "$__davish_line"
 
 	local mark=$__davish_ok

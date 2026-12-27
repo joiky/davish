@@ -12,6 +12,7 @@
   let {
     win,
     width = $bindable(),
+    dragging = $bindable(),
     commands = $bindable(),
     toggleSide,
     local,
@@ -19,12 +20,16 @@
     saved,
   }: AppProps & {
     width: number
+    dragging: boolean
     commands: boolean
     toggleSide: () => void
     local: boolean
     tab: string
     saved: Snippet
   } = $props()
+  $effect(() => () => {
+    dragging = false
+  })
   const s = t.snippets
   let chat = $state<Promise<typeof import('../assistant/AssistantApp.svelte')>>()
   $effect(() => {
@@ -44,16 +49,21 @@
 <aside aria-label={s.sidebar} style:width="{width}px">
   <button
     class="handle"
+    class:dragging
     title={s.sidebar}
     aria-label={s.sidebar}
     onpointerdown={(e) => {
       start = e.clientX + width * sign
       e.currentTarget.setPointerCapture(e.pointerId)
+      dragging = true
     }}
     onpointermove={(e) => {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) resize((start - e.clientX) * sign)
     }}
-    onlostpointercapture={() => save('terminalSideWidth', width)}
+    onlostpointercapture={() => {
+      dragging = false
+      save('terminalSideWidth', width)
+    }}
     onkeydown={(e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
       resize(width + (e.key === 'ArrowLeft' ? 20 : -20) * sign)
@@ -114,6 +124,7 @@
     touch-action: none;
     z-index: 2;
   }
+  .handle.dragging,
   .handle:hover,
   .handle:focus-visible {
     background: var(--accent);

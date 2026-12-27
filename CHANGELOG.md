@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Tự ngắt dòng khi kéo thanh bên Terminal và căn giờ của dấu nhắc Davish sang phải khi đủ chỗ.
 - Tự ngắt dòng hiện tại theo chiều rộng Terminal khi mở hoặc đóng thanh bên.
 - Hiển thị lỗi đăng nhập CLI ngay trong cuộc trò chuyện và bỏ nút đăng nhập cục bộ.
 - Đọc danh sách mô hình và tùy chọn từ CLI Codex, Claude Code và agy trong cả hai cửa sổ trò chuyện.

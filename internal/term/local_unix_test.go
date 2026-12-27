@@ -90,6 +90,7 @@ func TestLocalZshGetsThePromptAfterTheUsersFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.waitFor(t, "user-rc-loaded")
+	r.waitFor(t, "\x1b]7762;")
 	r.waitFor(t, "❯") // the prompt's mark, drawn after the user's files
 	if err := s.Write(id, "echo zdot=${ZDOTDIR:-unset}; exit\n"); err != nil {
 		t.Fatal(err)

@@ -24,13 +24,19 @@ export function keepGridStyle(style: HTMLStyleElement | undefined) {
 }
 
 // Each fit can reflow the scrollback, recreate every visible row and send
-// SIGWINCH to a remote program. Keep the current grid until the size settles.
-export function observeTerminalSize(host: HTMLElement, fit: () => void): () => void {
+// SIGWINCH to a remote program. During a divider drag, use the browser's
+// pre-paint size notification. Keep other layout changes debounced.
+export function observeTerminalSize(
+  host: HTMLElement,
+  fit: () => void,
+  live: () => boolean = () => false,
+): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   const observer = new ResizeObserver(([entry]) => {
     clearTimeout(timer)
     if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0) {
-      timer = setTimeout(fit, 96)
+      if (live()) fit()
+      else timer = setTimeout(fit, 96)
     }
   })
   observer.observe(host)

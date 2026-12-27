@@ -84,7 +84,6 @@ __davish_seg() {
 	fi
 	__davish_line+="${__davish_e}[48;2;${bg};38;2;${__davish_dark}m ${text} "
 	__davish_prev=$bg
-	__davish_width=$((__davish_width + ${#text} + 3))
 }
 
 # Says the folder as OSC 7, for the terminal's "open in Files" button. Only
@@ -109,7 +108,7 @@ __davish_prompt() {
 		return
 	fi
 
-	__davish_line='' __davish_prev='' __davish_width=0
+	__davish_line='' __davish_prev=''
 	if [ "$EUID" -eq 0 ]; then
 		__davish_seg "$__davish_root" "${USER:-root}@${HOSTNAME%%.*}"
 	else
@@ -133,12 +132,10 @@ __davish_prompt() {
 	fi
 	[ -n "$status" ] && __davish_line+=" $status${__davish_e}[0m"
 
-	# The clock sits on the right while it fits; status width is a rough guess.
+	# Send the timestamp with its row. Davish anchors it to the current right edge.
 	local clock
 	printf -v clock '%(%H:%M)T' -1
-	if [ $((__davish_width + 24)) -lt "${COLUMNS:-80}" ]; then
-		__davish_line+="${__davish_e}[$((COLUMNS - 7))G${__davish_e}[38;2;${__davish_muted}m"$'\uf017'" ${clock}${__davish_e}[0m"
-	fi
+	__davish_line+="${__davish_e}]7762;${clock}"$'\a'
 	printf '%s\n' "$__davish_line"
 
 	if [ "$code" -eq 0 ]; then
