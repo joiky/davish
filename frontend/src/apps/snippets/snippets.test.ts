@@ -3,6 +3,7 @@ import {
   aliasTakenBy,
   byAlias,
   cleanAlias,
+  commandGroups,
   fillVars,
   parseTags,
   secretVar,
@@ -171,5 +172,19 @@ describe('suggestFor', () => {
     expect(suggestFor(list, 'a', 'status').map((s) => s.id)).toEqual(['4'])
     expect(suggestFor(list, 'a', '', 2)).toHaveLength(2)
     expect(suggestFor(list, 'a', 'zzz')).toEqual([])
+  })
+})
+
+describe('commandGroups', () => {
+  it('groups visible commands by every distinct tag and keeps names sorted', () => {
+    const shared = s('1', 'A', '', 'pwd', ['Web', 'web', 'Logs'])
+    const local = s('2', 'B', 'a', 'ls', ['web'])
+    const old = s('3', 'C')
+    const blank = s('4', 'D', 'a', 'pwd', [' '])
+    expect(commandGroups([blank, local, old, shared, s('5', 'Other', 'b')], 'a')).toEqual([
+      { tag: '', commands: [old, blank] },
+      { tag: 'Logs', commands: [shared] },
+      { tag: 'Web', commands: [shared, local] },
+    ])
   })
 })

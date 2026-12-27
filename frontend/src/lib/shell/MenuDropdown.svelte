@@ -21,6 +21,10 @@
 
   let anchor: HTMLDivElement
   let active = $state(-1)
+  let commands = $state<Promise<typeof import('./CommandsPanel.svelte')>>()
+  $effect(() => {
+    if (open && menu.id === 'commands') commands ??= import('./CommandsPanel.svelte')
+  })
   const items = $derived(menu.items)
 
   $effect(() => {
@@ -50,7 +54,7 @@
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (!open) return
+    if (!open || menu.id === 'commands') return
     const keys: Record<string, () => void> = {
       ArrowDown: () => move(1),
       ArrowUp: () => move(-1),
@@ -83,29 +87,37 @@
   >
     {menu.label}
   </button>
-  <Popover {open} {onclose} label={menu.label} width={260}>
-    {#each items as it, i (i)}
-      {#if it === null}
-        <div class="divider"></div>
-      {:else}
-        {@const key = it.command ? bindings.label(it.command) : ''}
-        <button
-          role="menuitem"
-          class="item"
-          class:active={i === active}
-          disabled={it.disabled}
-          onpointerenter={() => (active = it.disabled ? -1 : i)}
-          onclick={() => run(it)}
-        >
-          <span class="check">
-            {#if it.checked}<Icon name="check" size={12} strokeWidth={2.6} />{/if}
-          </span>
-          <span class="text">{it.label}</span>
-          {#if key}<span class="key" dir="ltr">{key}</span>{/if}
-        </button>
-      {/if}
-    {/each}
-  </Popover>
+  {#if menu.id === 'commands'}
+    {#if commands}
+      {#await commands then panel}
+        <panel.default {open} {onclose} {onstep} />
+      {/await}
+    {/if}
+  {:else}
+    <Popover {open} {onclose} label={menu.label} width={260}>
+      {#each items as it, i (i)}
+        {#if it === null}
+          <div class="divider"></div>
+        {:else}
+          {@const key = it.command ? bindings.label(it.command) : ''}
+          <button
+            role="menuitem"
+            class="item"
+            class:active={i === active}
+            disabled={it.disabled}
+            onpointerenter={() => (active = it.disabled ? -1 : i)}
+            onclick={() => run(it)}
+          >
+            <span class="check">
+              {#if it.checked}<Icon name="check" size={12} strokeWidth={2.6} />{/if}
+            </span>
+            <span class="text">{it.label}</span>
+            {#if key}<span class="key" dir="ltr">{key}</span>{/if}
+          </button>
+        {/if}
+      {/each}
+    </Popover>
+  {/if}
 </div>
 
 <style>

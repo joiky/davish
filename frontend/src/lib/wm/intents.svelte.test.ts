@@ -9,6 +9,7 @@ import {
   openTerminalAt,
   seedNewWindow,
   terminalRequests,
+  typeOwnCommand,
 } from './intents.svelte'
 import { wm } from './windowManager.svelte'
 
@@ -32,6 +33,19 @@ describe('requests to an app with several windows (#557)', () => {
     expect(filesRequests.take(a)).toEqual([])
     expect(filesRequests.take(b).map((r) => r.path)).toEqual(['/etc'])
     expect(filesRequests.list).toEqual([])
+  })
+
+  it('runs a saved command only when requested and only on its server', () => {
+    const other = wm.open('terminal', 's2', opts)
+    typeOwnCommand('s1', 'pwd', true)
+    typeOwnCommand('s1', 'ls')
+    expect(terminalRequests.take(other)).toEqual([])
+    const win = wm.front('terminal', 's1')!
+    expect(terminalRequests.take(win)).toMatchObject([
+      { input: 'pwd', own: true, run: true },
+      { input: 'ls', own: true, run: false },
+    ])
+    expect(terminalRequests.take(win)).toEqual([])
   })
 
   it('follow the window the user brought forward', () => {

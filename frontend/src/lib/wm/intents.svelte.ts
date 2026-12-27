@@ -85,7 +85,7 @@ export interface TerminalRequest {
   input?: string
   /** Nonce of the deploy run input starts, whose progress the tab shows. */
   deploy?: string
-  /** Press Enter after input: the user already confirmed it in a dialog. */
+  /** Press Enter after input: the user explicitly requested execution. */
   run?: boolean
   /**
    * input is the user's own text (a saved command, or a line typed in
@@ -121,9 +121,10 @@ export function openTerminalAt(
  * Spotlight) at the prompt of a new tab, as written: a saved command may hold
  * several lines. Never for text built from a server's answer.
  */
-export function typeOwnCommand(serverID: string, command: string) {
+export function typeOwnCommand(serverID: string, command: string, run = false) {
   const win = focusTerminal(serverID)
-  if (win) terminalRequests.list.push({ serverID, input: command, own: true, windowId: win.id })
+  if (win)
+    terminalRequests.list.push({ serverID, input: command, own: true, run, windowId: win.id })
 }
 
 /** Brings serverID's front Terminal window forward, opening one if needed. */

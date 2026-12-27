@@ -10,6 +10,26 @@ export function tagsOn(list: readonly Snippet[], serverID: string): string[] {
   return [...seen.values()].sort((a, b) => a.localeCompare(b))
 }
 
+export function commandGroups(list: readonly Snippet[], serverID: string) {
+  const rows = visibleOn(list, serverID)
+  const groups = new Map<string, { tag: string; commands: Snippet[] }>()
+  for (const row of rows) {
+    const tags = row.tags?.map((tag) => tag.trim()).filter(Boolean) ?? []
+    if (!tags.length) tags.push('')
+    for (const tag of tags) {
+      const key = tag.toLowerCase()
+      let group = groups.get(key)
+      if (!group) {
+        group = { tag, commands: [] }
+        groups.set(key, group)
+      }
+      if (group.commands.at(-1) === row) continue
+      group.commands.push(row)
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.tag.localeCompare(b.tag))
+}
+
 /** Tags typed as "docker, deploy": trimmed, no empty ones, no case duplicates. */
 export function parseTags(text: string): string[] {
   const out: string[] = []

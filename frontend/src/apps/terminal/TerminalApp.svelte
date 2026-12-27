@@ -67,7 +67,7 @@
     startInput?: string
     /** Nonce of the deploy run startInput starts, shown above the terminal. */
     deploy?: string
-    /** startInput was confirmed in a dialog: press Enter after it. */
+    /** Execution was explicitly requested: press Enter after it. */
     startRun?: boolean
     /** startInput is the user's own text, typed as written (TerminalRequest.own). */
     startOwn?: boolean
@@ -218,6 +218,10 @@
     })
     term.onData((data) => shell.input(data))
     shell.start()
+    if (tab.startRun && tab.startInput && mayType(tab.startInput, tab.startOwn)) {
+      shell.input(tab.startInput + '\r')
+      tab.startInput = undefined
+    }
   }
 
   // Open a remote shell for every new or reopened tab while the server is up.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { commandById } from '../keys/commands'
 import { servers } from '../stores/servers.svelte'
+import { snippets } from '../stores/snippets.svelte'
 import { settings } from '../stores/settings.svelte'
 import { ui } from '../stores/ui.svelte'
 import { WIDGET_KINDS } from '../widgets/kinds'
@@ -67,4 +68,39 @@ describe('widgets in the View menu', () => {
     expect(items.every((it) => it.disabled)).toBe(true)
     settings.usePreset('beautiful')
   })
+})
+
+it('shows Commands only for a connected shell server with applicable saved commands', () => {
+  const previous = snippets.list
+  const id = servers.activeId
+  const server = servers.active!
+  const protocol = server.protocol
+  const state = server.state
+  const visible = () => buildMenus().some((menu) => menu.id === 'commands')
+  try {
+    snippets.list = []
+    expect(visible()).toBe(false)
+    const row = { id: 'one', name: 'Home', command: 'pwd', serverID: id }
+    snippets.list = [row]
+    expect(visible()).toBe(true)
+    servers.activeId = servers.list[1]!.id
+    expect(visible()).toBe(false)
+    snippets.list = [{ ...row, serverID: '' }]
+    expect(visible()).toBe(true)
+    servers.activeId = ''
+    expect(visible()).toBe(false)
+    servers.activeId = id
+    server.protocol = 'sftp'
+    expect(visible()).toBe(false)
+    server.protocol = 'rdp'
+    expect(visible()).toBe(false)
+    server.protocol = protocol
+    server.state = 'disconnected'
+    expect(visible()).toBe(false)
+  } finally {
+    snippets.list = previous
+    servers.activeId = id
+    server.protocol = protocol
+    server.state = state
+  }
 })

@@ -24,6 +24,10 @@
   const menus = $derived(buildMenus())
   let openId = $state('')
 
+  $effect(() => {
+    if (openId && !menus.some((menu) => menu.id === openId)) openId = ''
+  })
+
   function step(dir: -1 | 1) {
     const i = menus.findIndex((m) => m.id === openId)
     openId = menus[(i + (lang === 'ar' ? -dir : dir) + menus.length) % menus.length]?.id ?? ''
@@ -75,7 +79,7 @@
   <nav class="left" aria-label={t.menubar.label}>
     <SystemMenu />
     <ServerPicker />
-    {#each menus as menu (menu.id)}
+    {#each menus as menu (menu.id === 'commands' ? menu.id + serverId : menu.id)}
       <MenuDropdown
         {menu}
         open={openId === menu.id}
