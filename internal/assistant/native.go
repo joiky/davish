@@ -58,7 +58,11 @@ func nativeArgs(provider, self, dir string) ([]string, string, error) {
 // StartNative opens the provider's own interactive experience and keeps
 // its normal permission prompts. Only the private Davish bridge is scoped
 // by Davish. A provider's own tools have their own permissions.
-func (m *Manager) StartNative(ctx context.Context, provider, serverID, override string, cols, rows int) (Native, error) {
+func (m *Manager) StartNative(ctx context.Context, provider, serverID, override string, cols, rows int, model ModelSettings) (Native, error) {
+	flags, err := model.args(provider)
+	if err != nil {
+		return Native{}, err
+	}
 	epoch := m.epoch(serverID)
 	if serverID == "" || m.cfg.Programs == nil || m.cfg.Grant == nil || m.cfg.CheckTarget == nil || !m.available(ctx, serverID, epoch) {
 		return Native{}, errDenied
@@ -81,6 +85,7 @@ func (m *Manager) StartNative(ctx context.Context, provider, serverID, override 
 		return Native{}, errDenied
 	}
 	args, config, err := nativeArgs(provider, m.cfg.Self, dir)
+	args = append(args, flags...)
 	// A CLI or user can change files and symlinks in this directory.
 	// Stay inside the original workspace and leave new files alone.
 	var original os.FileInfo

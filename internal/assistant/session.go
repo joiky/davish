@@ -205,6 +205,9 @@ func newID() (string, error) {
 // Start begins a conversation about serverID and returns its id; events
 // come through Config.Emit until KindExit.
 func (m *Manager) Start(ctx context.Context, serverID, override string) (string, error) {
+	return m.startClaude(ctx, serverID, override, nil)
+}
+func (m *Manager) startClaude(ctx context.Context, serverID, override string, flags []string) (string, error) {
 	epoch := m.epoch(serverID)
 	if serverID == "" || !m.available(ctx, serverID, epoch) {
 		return "", errDenied
@@ -241,7 +244,7 @@ func (m *Manager) Start(ctx context.Context, serverID, override string) (string,
 		revoke()
 		return "", err
 	}
-	cmd := exec.Command(exe, Args(config)...) //nolint:gosec // the user's own Claude Code; constant switches, the question goes to stdin
+	cmd := exec.Command(exe, append(Args(config), flags...)...) //nolint:gosec // the user's own Claude Code; validated switches, the question goes to stdin
 	cmd.Dir = work
 	cmd.Env = append(Env(m.cfg.Environ(), exe, m.cfg.Home), tokenEnv+"="+token)
 	hide(cmd)

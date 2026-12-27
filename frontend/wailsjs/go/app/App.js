@@ -26,8 +26,8 @@ export function AssistantFind(arg1, arg2) {
   return window['go']['app']['App']['AssistantFind'](arg1, arg2);
 }
 
-export function AssistantNative(arg1, arg2, arg3, arg4, arg5) {
-  return window['go']['app']['App']['AssistantNative'](arg1, arg2, arg3, arg4, arg5);
+export function AssistantNative(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['app']['App']['AssistantNative'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
 export function AssistantRespond(arg1, arg2) {
@@ -38,8 +38,8 @@ export function AssistantSend(arg1, arg2) {
   return window['go']['app']['App']['AssistantSend'](arg1, arg2);
 }
 
-export function AssistantStart(arg1, arg2, arg3) {
-  return window['go']['app']['App']['AssistantStart'](arg1, arg2, arg3);
+export function AssistantStart(arg1, arg2, arg3, arg4) {
+  return window['go']['app']['App']['AssistantStart'](arg1, arg2, arg3, arg4);
 }
 
 export function AssistantStop(arg1) {

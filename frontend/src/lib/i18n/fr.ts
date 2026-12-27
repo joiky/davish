@@ -4065,6 +4065,17 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    modelSettings: 'Réglages du modèle',
+    model: 'Modèle',
+    modelDefault: 'Par défaut',
+    customModel: 'ID de modèle personnalisé',
+    modelEffort: 'Effort de raisonnement',
+    verbosity: 'Détail des réponses',
+    requestFast: 'Demander Fast (surcoût possible)',
+    modelHint:
+      'Selon la CLI et l’abonnement. Les réglages sont partagés entre les chats. La prochaine demande ouvre un nouveau contexte. Rouvrez les outils locaux.',
+    applyModel: 'Appliquer',
+    modelList: 'Lister les modèles avec',
     localTools: 'Outils locaux',
     localToolsHint:
       'Ouvre la CLI interactive dans un onglet local et un dossier temporaire. Ses autorisations régissent les fichiers et commandes locaux. Seuls les outils davish_link sont limités au serveur indiqué. Utilisez-les pour les tâches distantes. Fermer cet onglet révoque l’accès. La CLI a son propre historique.',

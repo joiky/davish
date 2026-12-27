@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Share model, reasoning and provider options between Dock and terminal chats, including new local CLI sessions.
 - Open Codex, Claude Code or agy with native local tools in a dedicated terminal tab and a temporary davish_link MCP connection. Session grants stay out of config files.
 - Review local diagnostics in the chat. Direct requests such as “local run hostname” and “run pwd” show their results without sending them to the provider.
 - The assistant can discover and open Davish apps, select resources and invoke enabled window actions. Starting, stopping or restarting a named service or container requires reviewing its exact command and effect.

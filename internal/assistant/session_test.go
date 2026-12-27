@@ -370,7 +370,7 @@ func TestDisconnectDuringProbe(t *testing.T) {
 		f.m.Observe(events.ConnStatus, conn.Status{ServerID: "one", State: conn.StateConnected})
 		return f.exe, nil
 	}
-	if _, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24); err == nil || len(f.g.granted) != 0 {
+	if _, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24, ModelSettings{}); err == nil || len(f.g.granted) != 0 {
 		t.Fatal("stale launch received a grant")
 	}
 }

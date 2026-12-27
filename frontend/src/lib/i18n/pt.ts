@@ -4033,6 +4033,17 @@ const pt = {
     stderr: 'stderr',
   },
   assistant: {
+    modelSettings: 'Configurações do modelo',
+    model: 'Modelo',
+    modelDefault: 'Padrão',
+    customModel: 'ID de modelo personalizado',
+    modelEffort: 'Esforço de raciocínio',
+    verbosity: 'Detalhe da resposta',
+    requestFast: 'Solicitar Fast (pode custar mais)',
+    modelHint:
+      'As opções dependem da CLI e do plano. As conversas compartilham as configurações. A próxima consulta inicia um novo contexto. Reabra as ferramentas locais.',
+    applyModel: 'Aplicar',
+    modelList: 'Liste os modelos com',
     localTools: 'Ferramentas locais',
     localToolsHint:
       'Abre a CLI interativa em uma aba local separada em uma pasta temporária. Os arquivos e comandos locais seguem as permissões da CLI. Apenas as ferramentas davish_link se limitam ao servidor acima. Use-as para tarefas remotas. Fechar a aba revoga o acesso. A CLI tem histórico próprio.',

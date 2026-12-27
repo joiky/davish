@@ -1,6 +1,9 @@
 // Typed wrappers for the Assistant bindings (internal/app/assistant.go).
 import * as App from '../../../wailsjs/go/app/App'
 
+import type { assistant } from '../../../wailsjs/go/models'
+export type ModelSettings = assistant.ModelSettings
+
 export const providers = {
   codex: 'Codex',
   claude: 'Claude Code',
@@ -24,10 +27,15 @@ export const assistantNative = (
   cliPath: string,
   cols: number,
   rows: number,
+  model: ModelSettings,
 ): Promise<{ session: string; pty: string }> =>
-  App.AssistantNative(provider, serverID, cliPath, cols, rows)
-export const assistantStart = (provider: Provider, serverID: string, cliPath: string) =>
-  App.AssistantStart(provider, serverID, cliPath)
+  App.AssistantNative(provider, serverID, cliPath, cols, rows, model)
+export const assistantStart = (
+  provider: Provider,
+  serverID: string,
+  cliPath: string,
+  model: ModelSettings,
+) => App.AssistantStart(provider, serverID, cliPath, model)
 export const assistantSend = (id: string, text: string) => App.AssistantSend(id, text)
 export const assistantRespond = (id: string, result: string) => App.AssistantRespond(id, result)
 export const assistantStop = (id: string) => App.AssistantStop(id)

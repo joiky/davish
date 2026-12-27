@@ -3942,6 +3942,17 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    modelSettings: '모델 설정',
+    model: '모델',
+    modelDefault: '기본값',
+    customModel: '사용자 지정 모델 ID',
+    modelEffort: '추론 수준',
+    verbosity: '응답 상세도',
+    requestFast: 'Fast 요청 (추가 요금 가능)',
+    modelHint:
+      '옵션은 CLI와 구독에 따라 달라집니다. 모든 채팅에 동기화되며 다음 AI 요청부터 새 문맥이 시작됩니다. 로컬 도구는 다시 여세요.',
+    applyModel: '적용',
+    modelList: '모델 목록 명령',
     localTools: '로컬 도구',
     localToolsHint:
       '별도의 로컬 터미널 탭에서 임시 폴더를 시작 위치로 대화형 CLI를 엽니다. 로컬 파일과 명령에는 CLI 자체 권한이 적용됩니다. davish_link 도구만 위 서버로 제한됩니다. 원격 작업에는 해당 도구를 사용하세요. 탭을 닫으면 권한이 해제됩니다. CLI 기록은 별도입니다.',

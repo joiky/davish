@@ -19,6 +19,7 @@
   import TitleBar from '../../lib/wm/TitleBar.svelte'
   import MarkdownView from '../files/MarkdownView.svelte'
   import type { AppProps } from '../types'
+  import ModelPicker from './ModelPicker.svelte'
   import Tasks from './Tasks.svelte'
   import { backend } from './backend'
   import { oneLine, type Part } from './conversation.svelte'
@@ -335,6 +336,9 @@
       >
         <Icon name="zap" size={13} />{providers[provider]}<Icon name="chevronDown" size={12} />
       </button>
+      {#key provider}
+        <ModelPicker {provider} version={info?.version ?? ''} />
+      {/key}
       {#if hasRuntime && info && !info.problem && !chat.native}
         <button
           class="btn btn-sm"

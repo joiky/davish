@@ -585,6 +585,24 @@ export namespace assistant {
 	        this.detail = source["detail"];
 	    }
 	}
+	export class ModelSettings {
+	    model: string;
+	    effort: string;
+	    fast: boolean;
+	    verbosity: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ModelSettings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.model = source["model"];
+	        this.effort = source["effort"];
+	        this.fast = source["fast"];
+	        this.verbosity = source["verbosity"];
+	    }
+	}
 	export class Native {
 	    session: string;
 	    pty: string;

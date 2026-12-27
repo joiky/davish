@@ -58,7 +58,7 @@ func TestNativeBridgePTY(t *testing.T) {
 	f.m.cfg.Programs = programs
 	f.m.cfg.LookPath = func(string) (string, error) { return f.exe, nil }
 	t.Setenv(mockSocket, dir)
-	n, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24)
+	n, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24, ModelSettings{})
 	if err != nil {
 		t.Fatal(err)
 	}

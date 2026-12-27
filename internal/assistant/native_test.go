@@ -56,7 +56,7 @@ func TestNativeCLI(t *testing.T) {
 				return nil
 			}
 			f.m.cfg.LookPath = func(string) (string, error) { return f.exe, nil }
-			n, err := f.m.StartNative(t.Context(), provider, "one", "", 80, 24)
+			n, err := f.m.StartNative(t.Context(), provider, "one", "", 80, 24, ModelSettings{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -111,7 +111,7 @@ func TestNativeFailureRevokesGrant(t *testing.T) {
 	f.m.cfg.Programs = p
 	f.m.cfg.CheckTarget = func(string) error { return nil }
 	f.m.cfg.LookPath = func(string) (string, error) { return f.exe, nil }
-	if _, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24); err == nil || f.g.revoked != 1 {
+	if _, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24, ModelSettings{}); err == nil || f.g.revoked != 1 {
 		t.Fatal("failed launch leaked a grant")
 	}
 	if _, err := os.Stat(p.dir); !os.IsNotExist(err) {
@@ -119,7 +119,7 @@ func TestNativeFailureRevokesGrant(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	cancel()
-	if _, err := f.m.StartNative(ctx, Agy, "one", "", 80, 24); err == nil || len(f.g.granted) != 1 {
+	if _, err := f.m.StartNative(ctx, Agy, "one", "", 80, 24, ModelSettings{}); err == nil || len(f.g.granted) != 1 {
 		t.Fatal("cancelled launch received a grant")
 	}
 }
@@ -132,7 +132,7 @@ func TestNativeCleanupKeepsNewFiles(t *testing.T) {
 	f.m.cfg.LookPath = func(string) (string, error) { return f.exe, nil }
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	if _, err := f.m.StartNative(ctx, Agy, "one", "", 80, 24); err != nil {
+	if _, err := f.m.StartNative(ctx, Agy, "one", "", 80, 24, ModelSettings{}); err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = os.Remove(p.dir) }()

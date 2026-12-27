@@ -225,3 +225,30 @@ describe('localized terminal shortcuts', () => {
     expect(api.send).toHaveBeenCalledExactlyOnceWith('session', 'local run hostname')
   })
 })
+
+it('shares saved options and switches context only on the next AI turn', async () => {
+  const { hub, api } = fixture()
+  const chat = hub.create('a', 'tab1', false, 'codex')
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  })
+  const options = { model: 'gpt-5.4', effort: 'high', fast: true, verbosity: 'low' }
+  try {
+    await hub.ask(chat, 'question')
+    hub.configure('codex', options)
+    expect(api.stop).not.toHaveBeenCalled()
+    expect(new Chats(api).models.codex).toEqual(options)
+    expect(hub.models.claude).not.toEqual(options)
+    hub.receive({ session: 'session', kind: 'done' })
+    await hub.ask(hub.show('a', 'tab1'), 'next')
+    expect(api.stop).toHaveBeenCalledWith('session')
+    expect(api.start).toHaveBeenLastCalledWith('codex', 'a', expect.any(String), options)
+    hub.receive({ session: 'session', kind: 'done' })
+    await hub.ask(chat, 'more')
+    expect(api.start).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

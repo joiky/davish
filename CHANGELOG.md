@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Đồng bộ mô hình, mức suy luận và tùy chọn nhà cung cấp giữa Dock và trò chuyện trong Terminal, kể cả phiên CLI mới.
 - Mở Codex, Claude Code hoặc agy với công cụ cục bộ trong thẻ Terminal riêng và kết nối MCP davish_link tạm thời. Không ghi mã cấp quyền vào tệp cấu hình.
 - Duyệt lệnh chẩn đoán cục bộ trong cuộc trò chuyện. Các yêu cầu trực tiếp như “local run hostname” và “run pwd” chỉ hiển thị kết quả trong Davish.
 - Trợ lý có thể tìm và mở ứng dụng Davish, chọn tài nguyên và gọi thao tác có sẵn. Bạn phải xem lệnh và tác động trước khi khởi động, dừng hay khởi động lại một dịch vụ hoặc container cụ thể.

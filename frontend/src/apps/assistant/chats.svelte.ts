@@ -1,3 +1,5 @@
+import { readModels, normalizeModel } from './models'
+import type { ModelSettings } from '../../lib/api/assistant'
 import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import { providers, type Provider } from '../../lib/api/assistant'
@@ -32,6 +34,7 @@ export class Thread extends Conversation {
   readonly id = ++next
   readonly serverID: string
   tab = $state('')
+  modelKey = ''
   provider = $state<Provider | null>(null)
   draft = $state('')
   native = $state<NativeLink | null>(null)
@@ -86,6 +89,13 @@ export class Chats {
   threads = $state<Thread[]>([])
   selected = $state<Thread | null>(null)
   preferred = $state<Provider | null>(null)
+  models = $state(readModels())
+
+  configure(provider: Provider, value: ModelSettings) {
+    this.models[provider] = normalizeModel(provider, value)
+    save('aiModels', this.models)
+  }
+
   noticeSeen = $state(load('aiNotice', false))
 
   constructor(
@@ -170,6 +180,7 @@ export class Chats {
               settings.assistantCli,
               cols,
               rows,
+              { ...this.models[provider] },
             )
             if (chat.native !== native || !connected(chat.serverID)) {
               await this.api.stop(result.session)
@@ -300,12 +311,26 @@ export class Chats {
         answer.busy = false
         return
       }
+      const model = { ...this.models[chat.provider] }
+      const key = JSON.stringify(model)
+      // A running CLI owns its context. Rotate only between turns.
+      if (chat.session && !chat.ended && chat.modelKey !== key) {
+        const old = chat.session
+        chat.session = null
+        void this.api.stop(old).catch(() => {})
+      }
       if (!chat.session || chat.ended) {
-        const session = await this.api.start(chat.provider, chat.serverID, settings.assistantCli)
+        const session = await this.api.start(
+          chat.provider,
+          chat.serverID,
+          settings.assistantCli,
+          model,
+        )
         if (chat.generation !== generation) {
           await this.api.stop(session)
           return
         }
+        chat.modelKey = key
         chat.session = session
         chat.ended = false
       }

@@ -49,13 +49,13 @@ export function ApacheList(arg1:string):Promise<Array<nginx.Site>>;
 
 export function AssistantFind(arg1:string,arg2:string):Promise<assistant.Info>;
 
-export function AssistantNative(arg1:string,arg2:string,arg3:string,arg4:number,arg5:number):Promise<assistant.Native>;
+export function AssistantNative(arg1:string,arg2:string,arg3:string,arg4:number,arg5:number,arg6:assistant.ModelSettings):Promise<assistant.Native>;
 
 export function AssistantRespond(arg1:string,arg2:string):Promise<void>;
 
 export function AssistantSend(arg1:string,arg2:string):Promise<void>;
 
-export function AssistantStart(arg1:string,arg2:string,arg3:string):Promise<string>;
+export function AssistantStart(arg1:string,arg2:string,arg3:string,arg4:assistant.ModelSettings):Promise<string>;
 
 export function AssistantStop(arg1:string):Promise<void>;
 

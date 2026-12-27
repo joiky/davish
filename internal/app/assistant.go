@@ -41,11 +41,11 @@ func (a *App) AssistantFind(provider, cliPath string) assistant.Info {
 
 // AssistantStart begins a conversation about serverID and returns its id;
 // its events arrive as assistant:event.
-func (a *App) AssistantStart(provider, serverID, cliPath string) (string, error) {
+func (a *App) AssistantStart(provider, serverID, cliPath string, model assistant.ModelSettings) (string, error) {
 	if err := a.lock.Check(); err != nil {
 		return "", err
 	}
-	return a.assistant.Open(a.ctx, provider, serverID, cliPath)
+	return a.assistant.Open(a.ctx, provider, serverID, cliPath, model)
 }
 
 // AssistantSend asks the next question in a conversation.
@@ -71,9 +71,9 @@ func (a *App) AssistantRespond(id, result string) {
 }
 
 // AssistantNative starts the chosen provider in a local terminal tab.
-func (a *App) AssistantNative(provider, serverID, cliPath string, cols, rows int) (assistant.Native, error) {
+func (a *App) AssistantNative(provider, serverID, cliPath string, cols, rows int, model assistant.ModelSettings) (assistant.Native, error) {
 	if err := a.lock.Check(); err != nil {
 		return assistant.Native{}, err
 	}
-	return a.assistant.StartNative(a.ctx, provider, serverID, cliPath, cols, rows)
+	return a.assistant.StartNative(a.ctx, provider, serverID, cliPath, cols, rows, model)
 }

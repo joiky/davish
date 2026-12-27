@@ -3809,6 +3809,17 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    modelSettings: '模型设置',
+    model: '模型',
+    modelDefault: '默认',
+    customModel: '自定义模型 ID',
+    modelEffort: '推理程度',
+    verbosity: '回答详细程度',
+    requestFast: '请求 Fast 加速（可能额外计费）',
+    modelHint:
+      '可用选项取决于 CLI 和订阅。设置在各聊天窗口同步，下次向 AI 提问时开启新上下文。本机工具需重新打开。',
+    applyModel: '应用',
+    modelList: '查看可用模型，请运行',
     localTools: '本机工具',
     localToolsHint:
       '在独立的本机终端标签中启动交互式 CLI，工作目录为临时文件夹。本机文件和命令按 CLI 自身的权限设置处理。只有 davish_link 工具限定到上方服务器，请用这组工具进行远程操作。关闭标签页会撤销授权。CLI 对话独立保留。',

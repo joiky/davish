@@ -7,6 +7,7 @@ import {
   assistantStart,
   assistantStop,
   type AssistantInfo,
+  type ModelSettings,
   providers,
   type Provider,
 } from '../../lib/api/assistant'
@@ -75,8 +76,15 @@ export const backend = {
           version: providers[provider],
           problem: '',
         }),
-  start: (provider: Provider, serverID: string, cliPath: string): Promise<string> =>
-    hasRuntime ? assistantStart(provider, serverID, cliPath) : Promise.resolve(`demo-${++demoID}`),
+  start: (
+    provider: Provider,
+    serverID: string,
+    cliPath: string,
+    model: ModelSettings,
+  ): Promise<string> =>
+    hasRuntime
+      ? assistantStart(provider, serverID, cliPath, model)
+      : Promise.resolve(`demo-${++demoID}`),
   send: (id: string, text: string): Promise<void> => {
     if (hasRuntime) return assistantSend(id, text)
     void demoTurn(id)

@@ -67,7 +67,7 @@ func TestCodexConversation(t *testing.T) {
 			return "sample result", nil
 		}}}
 	}
-	id, err := f.m.Open(t.Context(), Codex, "one", "")
+	id, err := f.m.Open(t.Context(), Codex, "one", "", ModelSettings{})
 	if err != nil {
 		t.Fatal(err)
 	}
