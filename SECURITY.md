@@ -59,14 +59,15 @@ Settings → AI agents (MCP) is off by default. Turned on, it lets an AI agent o
 
 ## Assistant
 
-The Assistant app (ADR 0049) runs the Claude Code installed on your computer as a child process of Davish, about one server at a time:
+Assistant uses the locally installed Codex, Claude Code or Antigravity CLI (`agy`). Authentication stays with the CLI. Questions and tool results, including logs, can go to the provider and may be retained by the CLI or provider. Davish keeps the chat in memory. Closing the window leaves ongoing tasks available from the Dock and Terminal.
 
-- Davish starts it in print mode with no built-in tool (`--tools ""`: no shell, no file reads or writes, no web), only Davish's MCP server (`--strict-mcp-config`), none of your settings, hooks or slash commands (`--setting-sources ""`, `--disable-slash-commands`), nothing saved to disk (`--no-session-persistence`), and an empty working folder. It refuses a Claude Code whose help lacks any of these switches, and stops an agent whose first message lists a tool that is not Davish's.
-- Your question goes to the agent's standard input, never onto its command line.
-- Each conversation gets its own random token for the MCP socket. That token opens only the one server of the conversation, works whether or not Settings → AI agents (MCP) is on, never changes which servers outside agents may read, and is refused while Davish is locked. It reaches only the `Davish mcp` bridge, through a config file readable by you only that is deleted when the conversation ends; it is kept out of the agent's own environment.
-- Closing the window, Stop, locking Davish and quitting end the agent; one that does not exit is killed after three seconds.
-- The tools and the command log are those of AI agents (MCP) above. A command in an answer is only typed into a terminal, through the same check as other text not written by you, and only when it is one line; Enter is yours.
-- Davish holds no API key and calls no AI provider. Claude Code uses its own sign-in, and what the tools read goes to its provider.
+- Each conversation targets one connected server. Parallel tasks have separate conversations and SSH tabs. A linked terminal is identified by its window, tab and live PTY session. Davish does not automatically send terminal scrollback. Quoting a selection adds it to the draft.
+- In managed chat, Claude Code runs with built-in tools disabled and a private MCP configuration. Codex and agy receive text through standard input with restricted CLI settings. Davish resolves their structured tool requests itself. CLI switches are checked on startup. These controls depend on the installed CLI honoring its options.
+- The assistant can read server information, open Davish windows and invoke a limited set of application actions. Running a fixed local or remote diagnostic or changing the state of a named service or container requires a separate, single-use approval. Inspect the target, command and effect. A terminal diagnostic writes a marked shell command to the selected PTY and collects bounded output between the markers. Approve only at an idle shell prompt. Concurrent background output on that PTY may also be captured.
+- Direct requests such as `run pwd` and `local run hostname` display the result without adding it to the model's transcript. An ordinary model request may send approved tool output back to the provider. Suggested commands use a separate path that only prefills a single line for you to review.
+- **Local tools** launches an interactive CLI in a temporary folder. This mode uses the CLI's own permissions, settings and history. Local programs and other tools it can run may access resources beyond the selected server. Use its `davish_link` tools for the scoped Davish connection.
+- Private MCP access uses an expiring session grant in the CLI environment. Processes the CLI launches may inherit it. Davish keeps the grant out of command lines and configuration files. Its `mcp-granted` bridge requires a grant and never falls back to the external MCP allow list. The external MCP setting remains separate and read-only.
+- Stop, take over, end the interactive CLI or close its terminal tab to end the corresponding session. Loss of the SSH connection revokes that server's sessions. Locking or quitting Davish revokes all of them. Already issued commands can still finish.
 
 ## Network and telemetry
 

@@ -1446,6 +1446,7 @@ const es = {
       snippets: {
         does: 'Comandos que escribes a menudo, guardados en este ordenador para un servidor o para todos.',
         actions: [
+          'En Terminal → Comandos, despliega las etiquetas, busca y cambia entre A–Z y Z–A. Pulsa para insertar o revisa antes de ejecutar.',
           'Atajos: escribe ;nombre en la Terminal, elige de la lista y pulsa Tab para obtener el comando',
           'Etiquetas para filtrar; {{nombre}} en un comando se pregunta antes de escribirlo',
           'Escribe un comando en Terminal sin ejecutarlo',
@@ -1456,10 +1457,12 @@ const es = {
         runs: [],
       },
       assistant: {
-        does: 'Consulta este servidor con las herramientas de Davish.',
+        does: 'Abre aplicaciones y vincula el chat a una pestaña SSH. Prueba «Abrir terminal» o «Abrir 2 terminales».',
         actions: [
           'Elige un proveedor de IA',
           'Usa la CLI oficial en este equipo. Pulsa Intro en la pestaña local y vuelve para comprobar la conexión.',
+          'Ejecuta tareas independientes en los servidores conectados. Comprueba el destino y el comando antes de aprobar un diagnóstico o un cambio de servicio.',
+          'Herramientas locales abre una CLI interactiva aparte. Sus permisos se aplican a archivos y comandos locales. Usa davish_link para el servidor elegido.',
         ],
         keys: [],
         runs: [
@@ -4085,7 +4088,7 @@ const es = {
     ],
     looking: 'Mirando…',
     stopped: 'Detenido',
-    ended: 'El agente se ha detenido. Empieza una conversación nueva para seguir.',
+    ended: 'La sesión ha terminado. La próxima pregunta iniciará otra sesión.',
     tools: {
       list_servers: 'Vio el servidor',
       server_overview: 'Leyó el resumen',
@@ -4101,7 +4104,7 @@ const es = {
     },
     toolOther: (name: string) => `Llamó a ${name}`,
     toolFailed: 'falló',
-    toolRunning: 'leyendo…',
+    toolRunning: 'procesando…',
     commandLog: 'Comandos en el Registro de comandos',
     copy: 'Copiar',
     copied: 'Copiado',

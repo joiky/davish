@@ -3,6 +3,7 @@ package assistant
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"strings"
@@ -75,5 +76,40 @@ func TestNativeBridgePTY(t *testing.T) {
 	f.r.next(t, KindUnlinked)
 	if e := f.r.next(t, KindExit); e.Failed {
 		t.Fatal("private MCP bridge did not finish")
+	}
+}
+
+func TestAssistantToolAnnotations(t *testing.T) {
+	m := New(Config{Terminal: &testTerminal{}, CheckTarget: func(string) error { return nil }})
+	srv := mcp.NewServer(mcp.Deps{})
+	srv.Tools = append(srv.Tools, m.actionTools("session", "one")...)
+	var out bytes.Buffer
+	req := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+	if err := srv.Serve(t.Context(), strings.NewReader(req), &out); err != nil {
+		t.Fatal(err)
+	}
+	var reply struct {
+		Result struct {
+			Tools []struct {
+				Name        string
+				Annotations struct {
+					ReadOnlyHint    bool
+					DestructiveHint bool
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &reply); err != nil {
+		t.Fatal(err)
+	}
+	actions := map[string]bool{"open_terminal": true, "run_terminal": true, "run_local": true, "open_app": true, "app_action": true}
+	for _, tool := range reply.Result.Tools {
+		if tool.Annotations.ReadOnlyHint == actions[tool.Name] || tool.Annotations.DestructiveHint != (tool.Name == "app_action") {
+			t.Errorf("misleading MCP hints for %s", tool.Name)
+		}
+		delete(actions, tool.Name)
+	}
+	if len(actions) != 0 {
+		t.Fatal("missing private tools")
 	}
 }

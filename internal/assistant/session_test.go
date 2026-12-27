@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"davish/internal/conn"
 	"davish/internal/events"
 	"davish/internal/lock"
 )
@@ -276,7 +277,7 @@ func TestOtherToolsStopTheAgent(t *testing.T) {
 	if err := f.m.Send(f.start("s"), "hi"); err != nil {
 		t.Fatal(err)
 	}
-	if e := f.r.next(t, KindError); !strings.Contains(e.Text, "Bash") {
+	if e := f.r.next(t, KindError); !e.Failed || e.Text != "" {
 		t.Errorf("error = %+v", e)
 	}
 	f.r.next(t, KindExit)
@@ -288,6 +289,12 @@ func TestOtherToolsStopTheAgent(t *testing.T) {
 func TestStopKillsAHungAgent(t *testing.T) {
 	f := newFixture(t, "hang")
 	id := f.start("s")
+	if err := f.m.Send(id, "first"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.m.Send(id, "overlap"); err == nil {
+		t.Error("accepted overlapping questions")
+	}
 	began := time.Now()
 	f.m.Stop(id)
 	if time.Since(began) > stopWait+5*time.Second {
@@ -296,7 +303,7 @@ func TestStopKillsAHungAgent(t *testing.T) {
 	f.r.next(t, KindExit)
 }
 
-func TestFailedExitSaysWhy(t *testing.T) {
+func TestFailedExitKeepsStderrPrivate(t *testing.T) {
 	f := newFixture(t, "fail")
 	id := f.start("s")
 	if err := f.m.Send(id, "hi"); err != nil {
@@ -304,7 +311,7 @@ func TestFailedExitSaysWhy(t *testing.T) {
 	}
 	f.r.next(t, KindReady)
 	f.m.Stop(id)
-	if e := f.r.next(t, KindExit); !e.Failed || !strings.Contains(e.Text, "/login") {
+	if e := f.r.next(t, KindExit); !e.Failed || e.Text != "" {
 		t.Errorf("exit = %+v", e)
 	}
 }
@@ -333,5 +340,37 @@ func TestOldClaudeIsRefused(t *testing.T) {
 	}
 	if info := f.m.Find(t.Context(), f.exe); info.Problem != "unsupported" || info.Version != "9.9.9 (Claude Code)" {
 		t.Errorf("info = %+v", info)
+	}
+}
+
+func TestDisconnectRevokesOnlyAffectedSession(t *testing.T) {
+	f := newFixture(t, "ok")
+	one := f.start("one")
+	two := f.start("two")
+	f.m.Observe(events.ConnStatus, conn.Status{ServerID: "one", State: conn.StateReconnecting})
+	f.m.Observe(events.ConnStatus, conn.Status{ServerID: "one", State: conn.StateConnected})
+	if err := f.m.Send(one, "stale"); err == nil {
+		t.Fatal("reconnected server inherited a previous grant")
+	}
+	if e := f.r.next(t, KindExit); e.Session != one {
+		t.Fatal("unrelated session was stopped")
+	}
+	if err := f.m.Send(two, "still here"); err != nil {
+		t.Fatal(err)
+	}
+	f.r.next(t, KindDone)
+}
+
+func TestDisconnectDuringProbe(t *testing.T) {
+	f := newFixture(t, Agy)
+	f.m.cfg.CheckTarget = func(string) error { return nil }
+	f.m.cfg.Programs = &fakeProgram{}
+	f.m.cfg.LookPath = func(string) (string, error) {
+		f.m.Observe(events.ConnStatus, conn.Status{ServerID: "one", State: conn.StateDisconnected})
+		f.m.Observe(events.ConnStatus, conn.Status{ServerID: "one", State: conn.StateConnected})
+		return f.exe, nil
+	}
+	if _, err := f.m.StartNative(t.Context(), Agy, "one", "", 80, 24); err == nil || len(f.g.granted) != 0 {
+		t.Fatal("stale launch received a grant")
 	}
 }

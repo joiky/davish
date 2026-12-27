@@ -59,7 +59,8 @@ func nativeArgs(provider, self, dir string) ([]string, string, error) {
 // its normal permission prompts. Only the private Davish bridge is scoped
 // by Davish. A provider's own tools have their own permissions.
 func (m *Manager) StartNative(ctx context.Context, provider, serverID, override string, cols, rows int) (Native, error) {
-	if serverID == "" || m.cfg.Programs == nil || m.cfg.Grant == nil || m.cfg.CheckTarget == nil || m.cfg.CheckTarget(serverID) != nil || ctx.Err() != nil {
+	epoch := m.epoch(serverID)
+	if serverID == "" || m.cfg.Programs == nil || m.cfg.Grant == nil || m.cfg.CheckTarget == nil || !m.available(ctx, serverID, epoch) {
 		return Native{}, errDenied
 	}
 	info := m.Probe(ctx, provider, override)
@@ -105,7 +106,7 @@ func (m *Manager) StartNative(ctx context.Context, provider, serverID, override 
 			_ = os.Remove(dir)
 		}
 	}
-	if err != nil || ctx.Err() != nil || m.cfg.CheckTarget(serverID) != nil {
+	if err != nil || !m.available(ctx, serverID, epoch) {
 		cleanup()
 		return Native{}, errDenied
 	}
@@ -139,7 +140,7 @@ func (m *Manager) StartNative(ctx context.Context, provider, serverID, override 
 		close(s.done)
 		m.cfg.Emit(Event{Kind: KindExit, Session: id, Failed: code != 0})
 	}()
-	if life.Err() != nil || m.cfg.CheckTarget(serverID) != nil {
+	if !m.available(life, serverID, epoch) {
 		m.Stop(id)
 		return Native{}, errDenied
 	}

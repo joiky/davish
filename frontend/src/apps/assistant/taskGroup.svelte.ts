@@ -11,9 +11,17 @@ export interface TaskInput {
 export const batchLimit = 8
 
 export function requestedTabs(text: string) {
+  const request = text.trim().replace(/[。.!！]$/u, '')
+  if (/[\r\n]/.test(request)) return 0
+  if (request === 'افتح نافذتين للطرفية') return 2
+  const numeric =
+    /^(?:mở ([2-8]) terminal|abrir ([2-8]) (?:terminales|terminais)|([2-8]) terminals öffnen|터미널 ([2-8])개 열기|ouvrir ([2-8]) terminaux)$/iu.exec(
+      request,
+    )
+  if (numeric) return Number(numeric.slice(1).find(Boolean))
   const match =
-    /^(?:(?:请)?(?:帮我|给我)?(?:打开|新建|启动|开启)\s*([2-8二两三四五六七八])\s*个?(?:远程)?终端(?:标签页|窗口)?|(?:please )?(?:open|launch) ([2-8]|two|three|four|five|six|seven|eight) (?:remote )?terminals?)(?:[。.!！])?$/iu.exec(
-      text.trim(),
+    /^(?:(?:请)?(?:帮我|给我)?(?:打开|新建|启动|开启)\s*([2-8二两三四五六七八])\s*个?(?:远程)?终端(?:标签页|窗口)?|(?:please )?(?:open|launch) ([2-8]|two|three|four|five|six|seven|eight) (?:remote )?terminals?)$/iu.exec(
+      request,
     )
   if (!match) return 0
   const n = (match[1] ?? match[2] ?? '').toLowerCase()
@@ -58,7 +66,11 @@ export class Task {
     return this.busy ? 'running' : 'done'
   }
   get result() {
-    const text = this.turn?.error || this.turn?.parts.findLast((p) => p.kind === 'text')?.text || ''
+    const text =
+      this.turn?.error ||
+      this.turn?.parts.findLast((p) => p.kind === 'text')?.text ||
+      this.turn?.parts.filter((p) => p.kind === 'tool').findLast((p) => p.direct)?.result ||
+      ''
     return text.slice(0, 240).replace(/[*`#]/g, '').replace(/\s+/g, ' ').trim()
   }
 }

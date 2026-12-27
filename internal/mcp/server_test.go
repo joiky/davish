@@ -14,7 +14,7 @@ func testServer() *Server {
 	return &Server{
 		Name: "davish", Version: "1.0.0", Instructions: "read-only",
 		Tools: []Tool{
-			{Name: "echo", Description: "says it back", Schema: map[string]any{"type": "object"},
+			{Name: "echo", ReadOnly: true, Description: "says it back", Schema: map[string]any{"type": "object"},
 				Call: func(_ context.Context, args json.RawMessage) (string, error) { return string(args), nil }},
 			{Name: "broken", Description: "fails", Schema: map[string]any{"type": "object"},
 				Call: func(context.Context, json.RawMessage) (string, error) { return "", errors.New("not connected") }},

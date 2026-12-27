@@ -79,7 +79,7 @@
 - [~/.ssh/config、Ansible 与 ProxyJump](FEATURES.md#sshconfig-ansible-and-proxyjump)：从 ssh config、INI inventory、PuTTY、Tabby、Voltius 或 FinalShell 导入主机，经由堡垒机连接
 - [导出与导入配置](FEATURES.md#export-and-import-your-setup)：把服务器、分组和标签放进一个加密的 `.davish` 文件，改动前先预览
 - [AI 助手 (MCP)](FEATURES.md#ai-agents-mcp)：让 Claude Code、Codex 或 Cursor 以只读方式查看你允许的服务器，每条命令都记录在命令日志中
-- [AI 助手对话](FEATURES.md#assistant)：在 Davish 内用聊天询问服务器；你自己的 Claude Code 用同样的只读工具读取，无需 API 密钥
+- [AI 助手](FEATURES.md#assistant) 支持 Codex、Claude Code 和 Antigravity CLI（`agy`）。从 Dock 或终端右侧栏打开对话，可打开多个 SSH 标签页、并行处理任务、逐条确认本机或远程操作。
 
 **桌面**
 

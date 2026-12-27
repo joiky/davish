@@ -30,6 +30,8 @@ Cài đặt → Terminal đổi giao diện và những gì terminal giữ lại
 
 ## Lệnh hay dùng
 
+Mở **Terminal → Lệnh** ở thanh bên phải. Mở từng nhãn, tìm hoặc chuyển giữa **A → Z** và **Z → A**. Một server có thể có lệnh ở nhiều nhóm, lệnh có nhiều nhãn hiện dưới từng nhãn đó. Bấm lệnh để gõ vào tab hiện tại. Nút chạy cho bạn xem lại trước khi thực thi.
+
 Lưu các lệnh hay gõ kèm tên, cho một server hoặc mọi server. Một cú bấm gõ sẵn lệnh vào Terminal của server để bạn kiểm tra rồi bấm Enter; không có gì tự chạy. Spotlight (`⌘K`) tìm được theo tên hoặc nội dung lệnh, và mỗi dòng trong Nhật ký lệnh có thể gõ lại vào Terminal hoặc lưu thành lệnh hay dùng. Lệnh được lưu trên máy bạn, dạng chữ thường: lệnh nào có vẻ chứa mật khẩu, token hay key thì Davish cảnh báo trước khi lưu.
 
 <img src="assets/screenshots/snippets.jpg" alt="Lệnh hay dùng" width="100%">
@@ -333,9 +335,15 @@ Tính năng tắt mặc định; chỉ server bạn đánh dấu mới đọc đ
 
 ## Trợ lý AI
 
-Hỏi về một server mà không rời Davish. **Trợ lý AI** (trong Launchpad) là khung chat về server đang mở: hỏi "vì sao chậm?" hay "cái gì làm đầy ổ đĩa?", Claude Code đã cài và đăng nhập trên máy bạn sẽ đọc server bằng đúng mười một công cụ chỉ đọc của [AI agent (MCP)](#ai-agent-mcp), rồi giải thích những gì nó thấy. Không cần khóa API trong Davish, cũng không phải bật MCP: mỗi cuộc trò chuyện có quyền đọc riêng cho đúng server này, hết khi cuộc trò chuyện kết thúc.
+Mở **Trợ lý AI** trên Dock hoặc **Trò chuyện** ở thanh bên phải của tab Terminal từ xa. Chọn **Codex**, **Claude Code** hoặc **Antigravity (agy)**. Davish dùng CLI đã cài trên máy bạn. Nếu cần đăng nhập, chọn **Đăng nhập trên máy**, bấm Enter trong tab cục bộ và làm theo hướng dẫn của nhà cung cấp. Quay lại bấm **Kiểm tra lại** nếu thấy nút này. Với agy, hãy dùng nút đăng nhập nếu yêu cầu thất bại. Bạn không cần nhập khóa API vào Davish hay bật [AI agent (MCP)](#ai-agent-mcp).
 
-Mỗi bước hiện ngay trong câu trả lời (Đã đọc dung lượng ổ đĩa, Đã đọc journal…), bấm vào để xem nó đọc được gì; các lệnh có trong [Nhật ký lệnh](#nhật-ký-lệnh). Lệnh một dòng trong câu trả lời có nút **Chạy trong Terminal**: lệnh được gõ sẵn ở dấu nhắc của server đó, bạn tự nhấn Enter; lệnh dài hơn thì sao chép. Davish chạy Claude Code không kèm công cụ nào của chính nó (không shell, không đọc hay ghi file, không web), không dùng cài đặt, hook hay MCP server khác của bạn, trong một thư mục rỗng và không lưu gì ra đĩa, nên agent chỉ đọc được server này, qua Davish. Những gì công cụ đọc được đi tới nhà cung cấp AI mà Claude Code của bạn dùng và tính vào gói của bạn; Davish không tự gửi gì.
+- Chọn server đã kết nối trong cửa sổ trên Dock. **Mở Terminal** mở tab SSH và đồng bộ cuộc trò chuyện với thanh bên. Nếu đã liên kết, thao tác này đưa đúng tab đó lên trước. Chọn chữ trong Terminal rồi bấm nút trích dẫn để đưa vào bản nháp. Đổi desktop vẫn giữ nguyên đích đã chọn.
+- Thử `Mở 2 Terminal` hoặc chọn **Tác vụ Terminal** để mở tối đa tám tab độc lập mỗi lần. Chọn server cho từng dòng. Để trống tác vụ nếu chỉ muốn mở shell. Có thể xem hoặc dừng một tác vụ trong khi các tác vụ khác tiếp tục.
+- Thử `run pwd` trên server hay `local run hostname` trên máy này. Davish hỏi xác nhận và hiện kết quả trong khung chat. Các yêu cầu trực tiếp này không qua mô hình. Chỉ duyệt lệnh chẩn đoán khi shell đang chờ ở dấu nhắc trống.
+- Nhờ trợ lý mở ứng dụng, xem nhật ký hoặc chọn dịch vụ. Davish hỏi xác nhận trước khi khởi động, dừng hoặc khởi động lại dịch vụ hay container chỉ định. Kiểm tra đích, tác động và lệnh. Lệnh gợi ý một dòng có thể được gõ sẵn vào Terminal để bạn kiểm tra rồi bấm Enter.
+- **Công cụ cục bộ** mở CLI tương tác của nhà cung cấp trong tab riêng. Quyền dùng file, lệnh và công cụ khác do CLI quản lý. Dùng `davish_link` cho server đã chọn và kiểm tra trạng thái kết nối trong Trợ lý AI. CLI có thể yêu cầu bạn tin cậy thư mục tạm. Đóng tab hoặc kết thúc CLI sẽ thu hồi quyền kết nối này.
+
+Davish giữ cuộc trò chuyện trong bộ nhớ đến khi thoát. Đóng cửa sổ trò chuyện vẫn để tác vụ chạy. **Dừng** hoặc **Tiếp quản** kết thúc phiên hiện tại. Lệnh đã gửi có thể vẫn chạy. Câu hỏi và kết quả qua CLI có thể chứa nhật ký, tính vào gói và được nhà cung cấp hoặc CLI lưu lại. Xem [quyền của Trợ lý AI](SECURITY.md#assistant).
 
 ![Trợ lý AI trả lời vì sao server chậm, kèm các công cụ nó đã dùng](assets/screenshots/assistant.jpg)
 

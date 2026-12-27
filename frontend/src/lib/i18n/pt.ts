@@ -1446,6 +1446,7 @@ const pt = {
       snippets: {
         does: 'Comandos que você digita com frequência, salvos neste computador para um servidor ou para todos.',
         actions: [
+          'Em Terminal → Comandos, expanda as etiquetas, pesquise e alterne entre A–Z e Z–A. Clique para inserir ou revise antes de executar.',
           'Nomes curtos: digite ;nome no Terminal, escolha na lista e pressione Tab para obter o comando',
           'Tags para filtrar; {{nome}} num comando é perguntado antes de ser digitado',
           'Digite um comando no Terminal sem executá-lo',
@@ -1456,10 +1457,12 @@ const pt = {
         runs: [],
       },
       assistant: {
-        does: 'Consulte este servidor com as ferramentas do Davish.',
+        does: 'Abra aplicativos e vincule a conversa a uma aba SSH. Experimente “Abrir terminal” ou “Abrir 2 terminais”.',
         actions: [
           'Escolha um provedor de IA',
           'Use a CLI oficial neste computador. Pressione Enter na aba local e volte para verificar o login.',
+          'Execute tarefas independentes em servidores conectados. Verifique o destino e o comando antes de aprovar um diagnóstico ou uma alteração de serviço.',
+          'Ferramentas locais abre uma CLI interativa separada. As permissões da CLI se aplicam a arquivos e comandos locais. Use davish_link para o servidor escolhido.',
         ],
         keys: [],
         runs: [
@@ -4080,7 +4083,7 @@ const pt = {
     ],
     looking: 'Verificando…',
     stopped: 'Parado',
-    ended: 'O agente parou. Comece uma nova conversa para continuar.',
+    ended: 'A sessão foi encerrada. A próxima pergunta iniciará outra sessão.',
     tools: {
       list_servers: 'Viu o servidor',
       server_overview: 'Leu o resumo',
@@ -4096,7 +4099,7 @@ const pt = {
     },
     toolOther: (name: string) => `Chamou ${name}`,
     toolFailed: 'falhou',
-    toolRunning: 'lendo…',
+    toolRunning: 'processando…',
     commandLog: 'Comandos no Registro de comandos',
     copy: 'Copiar',
     copied: 'Copiado',

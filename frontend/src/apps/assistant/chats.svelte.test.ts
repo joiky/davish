@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { terminalTabs, tabKey } from '../../lib/stores/terminalTabs.svelte'
 import { backend } from './backend'
 import { Chats } from './chats.svelte'
+import { t } from '../../lib/i18n'
+import { wantsTerminal } from './targets'
+import { requestedTabs } from './taskGroup.svelte'
 
 vi.mock('../../lib/shell/menuModel.svelte', () => ({ openApp: vi.fn() }))
 function fixture() {
@@ -182,5 +185,43 @@ describe('multiple terminal tasks', () => {
     expect(task?.status).toBe('stopped')
     expect(task?.chat.tab).toBe('')
     expect(api.send).not.toHaveBeenCalled()
+  })
+})
+
+describe('localized terminal shortcuts', () => {
+  const samples = {
+    en: 'Open two terminals',
+    zh: '打开两个终端',
+    vi: 'Mở 2 Terminal',
+    de: '2 Terminals öffnen',
+    fr: 'Ouvrir 2 terminaux',
+    es: 'Abrir 2 terminales',
+    pt: 'Abrir 2 terminais',
+    ko: '터미널 2개 열기',
+    ar: 'افتح نافذتين للطرفية',
+  }
+  it.each(Object.entries(samples))('recognizes the examples for %s', async (lang, two) => {
+    const { default: strings } = (await import(`../../lib/i18n/${lang}.ts`)) as {
+      default: typeof t
+    }
+    expect(wantsTerminal(strings.assistant.openTerminal)).toBe(true)
+    expect(strings.help.apps.assistant?.does).toContain(strings.assistant.openTerminal)
+    expect(strings.help.apps.assistant?.does).toContain(two)
+    expect(requestedTabs(two)).toBe(2)
+  })
+  it('accepts common phrasing without extracting requests from pasted text', () => {
+    expect(wantsTerminal('请打开 SSH 终端')).toBe(true)
+    expect(wantsTerminal('帮我开个终端')).toBe(true)
+    expect(wantsTerminal('别打开终端')).toBe(false)
+    expect(requestedTabs('打开\n两个终端')).toBe(0)
+    expect(requestedTabs('打开九个终端')).toBe(0)
+    expect(requestedTabs('do not open two terminals')).toBe(0)
+  })
+  it('displays a translated local shortcut and sends the fixed command only', async () => {
+    const { hub, api } = fixture()
+    const chat = hub.create('one', '', true, 'agy')
+    await hub.ask(chat, t.assistant.localExample)
+    expect(chat.turns[0]?.text).toBe(t.assistant.localExample)
+    expect(api.send).toHaveBeenCalledExactlyOnceWith('session', 'local run hostname')
   })
 })

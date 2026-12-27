@@ -1,6 +1,7 @@
 // One conversation with the Assistant's agent: the turns as the window
 // draws them, built from the backend's events (ADR 0049).
 import type { AssistantEvent } from '../../lib/api/events'
+import { isTypable } from '../terminal/typeInput'
 
 /** A step of an answer: some text, or a tool the agent called. */
 export type Part =
@@ -138,7 +139,7 @@ export class Conversation {
  */
 export function oneLine(code: string): string | null {
   const text = code.trim()
-  // eslint-disable-next-line no-control-regex
-  if (!text || text.length > 2000 || /[\u0000-\u001f\u007f]/.test(text)) return null
+  if (!text || text.length > 2000 || !isTypable(text) || /[\u2028-\u202e\u2066-\u2069]/.test(text))
+    return null
   return text
 }

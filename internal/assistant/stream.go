@@ -51,8 +51,8 @@ type line struct {
 	Message         *struct {
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
-	IsError bool   `json:"is_error"`
-	Result  string `json:"result"`
+	IsError bool            `json:"is_error"`
+	Error   json.RawMessage `json:"error"`
 }
 
 type block struct {
@@ -88,20 +88,21 @@ func Parse(raw []byte) []Event {
 		}
 		for _, t := range l.Tools {
 			if !strings.HasPrefix(t, ToolPrefix) {
-				return []Event{{Kind: KindError, Text: "unexpected tool: " + t}}
+				return []Event{{Kind: KindError, Failed: true}}
 			}
 		}
 		return []Event{{Kind: KindReady}}
 	case "assistant":
+		// A provider may place the diagnostic itself in a text block.
+		// The final result supplies the failure status.
+		if l.IsError || (len(l.Error) != 0 && string(l.Error) != "null") {
+			return nil
+		}
 		return assistantEvents(l)
 	case "user":
 		return resultEvents(l)
 	case "result":
-		e := Event{Kind: KindDone, Failed: l.IsError}
-		if l.IsError {
-			e.Text = clip(l.Result, 500)
-		}
-		return []Event{e}
+		return []Event{{Kind: KindDone, Failed: l.IsError || strings.HasPrefix(l.Subtype, "error")}}
 	}
 	return nil
 }
@@ -126,6 +127,9 @@ func assistantEvents(l line) []Event {
 				out = append(out, Event{Kind: KindText, Text: b.Text})
 			}
 		case "tool_use":
+			if !strings.HasPrefix(b.Name, ToolPrefix) {
+				return []Event{{Kind: KindError, Failed: true}}
+			}
 			out = append(out, Event{
 				Kind: KindTool, ID: b.ID, Tool: strings.TrimPrefix(b.Name, ToolPrefix), Input: b.Input,
 			})
@@ -140,9 +144,11 @@ func resultEvents(l line) []Event {
 		if b.Type != "tool_result" {
 			continue
 		}
-		out = append(out, Event{
-			Kind: KindToolResult, ID: b.ToolUseID, Failed: b.IsError, Text: clip(resultText(b.Content), maxResultText),
-		})
+		e := Event{Kind: KindToolResult, ID: b.ToolUseID, Failed: b.IsError}
+		if !b.IsError {
+			e.Text = clip(resultText(b.Content), maxResultText)
+		}
+		out = append(out, e)
 	}
 	return out
 }

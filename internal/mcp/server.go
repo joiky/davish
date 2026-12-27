@@ -1,9 +1,7 @@
-// Package mcp lets the user's own AI agent (Claude Code, Codex, Cursor…) look
-// at their servers through Davish, read-only, over the Model Context
-// Protocol (ADR 0048). The agent runs `Davish mcp`, a bridge that relays
-// JSON-RPC between its stdio and the running app over a local socket; the
-// app answers with the tools in tools.go. Nothing here talks to an AI
-// provider, opens a network port or runs a command that is not read-only.
+// Package mcp serves read-only tools to external agents over a local socket.
+// Private Assistant grants add scoped Davish actions, including changes
+// that require a separate user confirmation. The CLI bridge relays JSON-RPC
+// over stdio without opening a network port.
 package mcp
 
 import (
@@ -44,6 +42,10 @@ const (
 type Tool struct {
 	Name        string
 	Description string
+	// ReadOnly is explicit. An action that opens a window or runs a
+	// reviewed command must not inherit the external tools' read-only hint.
+	ReadOnly    bool
+	Destructive bool
 	Schema      map[string]any
 	Call        func(ctx context.Context, args json.RawMessage) (string, error)
 }
@@ -168,7 +170,7 @@ func (s *Server) list() map[string]any {
 			"name":        t.Name,
 			"description": t.Description,
 			"inputSchema": t.Schema,
-			"annotations": map[string]any{"readOnlyHint": true, "openWorldHint": false},
+			"annotations": map[string]any{"readOnlyHint": t.ReadOnly && !t.Destructive, "destructiveHint": t.Destructive, "openWorldHint": false},
 		})
 	}
 	return map[string]any{"tools": tools}

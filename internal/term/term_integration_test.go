@@ -340,4 +340,20 @@ func TestDiagnosticIsScopedToInteractiveShell(t *testing.T) {
 		t.Fatal(err)
 	}
 	scr.waitFor(t, func(out string, _ *term.Exit) bool { return strings.Contains(out, "manual-42") })
+	// A second diagnostic must see the user's new working directory in
+	// this same shell, without past output or the old start directory.
+	if err := svc.Write(sid, "cd / && echo moved-$((3+5))\r"); err != nil {
+		t.Fatal(err)
+	}
+	scr.waitFor(t, func(out string, _ *term.Exit) bool { return strings.Contains(out, "moved-8") })
+	out, code, err = svc.RunDiagnostic(t.Context(), id, sid, "pwd")
+	if err != nil || code != 0 || out != "/" {
+		t.Fatalf("working directory or capture failed: status %d, error %v", code, err)
+	}
+	if err := svc.Write(sid, "echo user-input"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.RunDiagnostic(t.Context(), id, sid, "pwd"); err == nil {
+		t.Fatal("diagnostic was appended to a user's unfinished command")
+	}
 }

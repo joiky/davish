@@ -40,7 +40,6 @@ func localProgram(command string) (shellx.Command, error) {
 	args := strings.Fields(commands[i])
 	paths := systemDirs()
 	if runtime.GOOS == "windows" {
-
 		args[0] += ".exe"
 	}
 	for _, dir := range paths {

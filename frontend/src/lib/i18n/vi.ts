@@ -1399,6 +1399,7 @@ const vi = {
       snippets: {
         does: 'Các lệnh hay gõ, lưu trên máy này cho một server hoặc mọi server.',
         actions: [
+          'Trong Terminal → Lệnh, mở từng nhãn, tìm và đổi thứ tự A–Z hoặc Z–A. Bấm lệnh để gõ sẵn hoặc xem lại trước khi chạy.',
           'Tên tắt: gõ ;tên trong Terminal, chọn trong danh sách rồi Tab để có lệnh',
           'Nhãn để lọc; {{tên}} trong lệnh được hỏi giá trị trước khi gõ',
           'Gõ sẵn lệnh vào Terminal, không tự chạy',
@@ -1409,10 +1410,12 @@ const vi = {
         runs: [],
       },
       assistant: {
-        does: 'Hỏi về máy chủ này qua công cụ Davish.',
+        does: 'Mở ứng dụng và đồng bộ cuộc trò chuyện với một tab SSH. Thử “Mở Terminal” hoặc “Mở 2 Terminal”.',
         actions: [
           'Chọn nhà cung cấp AI',
           'Đăng nhập bằng CLI chính thức trên máy này. Nhấn Enter trong tab cục bộ rồi quay lại kiểm tra.',
+          'Chạy tác vụ độc lập trên các server đã kết nối. Kiểm tra đích và lệnh trước khi duyệt chẩn đoán hoặc thay đổi dịch vụ.',
+          'Công cụ cục bộ mở CLI tương tác riêng. Quyền của CLI áp dụng cho file và lệnh cục bộ. Dùng davish_link cho server đã chọn.',
         ],
         keys: [],
         runs: [
@@ -3972,7 +3975,7 @@ const vi = {
     ],
     looking: 'Đang xem…',
     stopped: 'Đã dừng',
-    ended: 'Agent đã dừng. Mở cuộc trò chuyện mới để hỏi tiếp.',
+    ended: 'Phiên đã kết thúc. Câu hỏi tiếp theo sẽ mở phiên mới.',
     tools: {
       list_servers: 'Đã xem máy chủ',
       server_overview: 'Đã đọc tổng quan',
@@ -3988,7 +3991,7 @@ const vi = {
     },
     toolOther: (name: string) => `Đã gọi ${name}`,
     toolFailed: 'lỗi',
-    toolRunning: 'đang đọc…',
+    toolRunning: 'đang xử lý…',
     commandLog: 'Các lệnh trong Nhật ký lệnh',
     copy: 'Sao chép',
     copied: 'Đã sao chép',

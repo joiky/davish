@@ -46,7 +46,7 @@ func TestParseRecordedRun(t *testing.T) {
 
 func TestParseRefusesOtherTools(t *testing.T) {
 	ev := Parse([]byte(`{"type":"system","subtype":"init","tools":["mcp__davish__journal","Bash"]}`))
-	if len(ev) != 1 || ev[0].Kind != KindError || !strings.Contains(ev[0].Text, "Bash") {
+	if len(ev) != 1 || ev[0].Kind != KindError || !ev[0].Failed || ev[0].Text != "" {
 		t.Errorf("events = %+v", ev)
 	}
 	ev = Parse([]byte(`{"type":"system","subtype":"init","tools":["mcp__davishx__a"]}`))
@@ -71,14 +71,14 @@ func TestParseSkips(t *testing.T) {
 
 func TestParseResultError(t *testing.T) {
 	ev := Parse([]byte(`{"type":"result","subtype":"error_during_execution","is_error":true,"result":"Invalid API key · Please run /login"}`))
-	if len(ev) != 1 || ev[0].Kind != KindDone || !ev[0].Failed || !strings.Contains(ev[0].Text, "/login") {
+	if len(ev) != 1 || ev[0].Kind != KindDone || !ev[0].Failed || ev[0].Text != "" {
 		t.Errorf("events = %+v", ev)
 	}
 }
 
 func TestParseToolResultForms(t *testing.T) {
 	ev := Parse([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"plain","is_error":true}]}}`))
-	if len(ev) != 1 || ev[0].Text != "plain" || !ev[0].Failed {
+	if len(ev) != 1 || ev[0].Text != "" || !ev[0].Failed {
 		t.Errorf("string form: %+v", ev)
 	}
 	big := strings.Repeat("é", maxResultText)
@@ -95,5 +95,21 @@ func TestUserLineKeepsTheQuestionData(t *testing.T) {
 	}
 	if strings.Count(string(b), "\n") != 1 || !strings.HasSuffix(string(b), "\n") {
 		t.Errorf("not one line: %q", b)
+	}
+}
+
+func TestProviderFailuresArePrivate(t *testing.T) {
+	for _, line := range []string{
+		`{"type":"assistant","error":"authentication_failed","message":{"content":[{"type":"text","text":"diagnostic"}]}}`,
+		`{"type":"assistant","message":{"content":[{"type":"tool_use","name":"other","input":{"name":"diagnostic"}}]}}`,
+		`{"type":"system","subtype":"init","tools":["diagnostic"]}`,
+		`{"type":"result","subtype":"error_during_execution","result":"diagnostic"}`,
+		`{"type":"user","message":{"content":[{"type":"tool_result","content":"diagnostic","is_error":true}]}}`,
+	} {
+		for _, e := range Parse([]byte(line)) {
+			if !e.Failed || e.Text != "" || e.Tool != "" || len(e.Input) != 0 {
+				t.Fatal("CLI diagnostics must not be displayed or logged")
+			}
+		}
 	}
 }

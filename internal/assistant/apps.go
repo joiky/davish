@@ -50,9 +50,13 @@ func (m *Manager) appTools(id, serverID string) []mcp.Tool {
 				props[field] = map[string]any{"type": "string"}
 			}
 		}
-		tools = append(tools, mcp.Tool{Name: a.name, Description: a.description, Schema: schema, Call: func(ctx context.Context, raw json.RawMessage) (string, error) {
-			return m.action(ctx, id, serverID, a.name, raw)
-		}})
+		tools = append(tools, mcp.Tool{
+			Name: a.name, Description: a.description, Schema: schema,
+			ReadOnly: a.name == "list_apps", Destructive: a.name == "app_action",
+			Call: func(ctx context.Context, raw json.RawMessage) (string, error) {
+				return m.action(ctx, id, serverID, a.name, raw)
+			},
+		})
 	}
 	return tools
 }

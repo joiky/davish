@@ -1416,6 +1416,7 @@ const en = {
       snippets: {
         does: 'Commands you type often, saved on this computer for one server or every server.',
         actions: [
+          'In Terminal → Commands, expand tags, search and switch between A–Z and Z–A. Click a command to insert it, or review it before running.',
           'Short names: type ;name in Terminal, pick from the list, then Tab to get the command',
           'Tags to filter by; {{name}} in a command is asked for before it is typed',
           'Type a command into Terminal without running it',
@@ -1426,10 +1427,12 @@ const en = {
         runs: [],
       },
       assistant: {
-        does: 'Ask about this server using Davish tools.',
+        does: 'Open apps and link a chat to an SSH tab. Try “Open terminal” or “Open two terminals”.',
         actions: [
           'Choose an AI provider',
           'Sign in with the official CLI on this computer. Press Enter in the local tab, then return here and check again.',
+          'Run independent tasks across connected servers. Check the target and command before approving a diagnostic or service change.',
+          'Local tools opens a separate interactive CLI. Its own permissions apply to local files and commands. Use davish_link for the selected server.',
         ],
         keys: [],
         runs: [
@@ -4006,7 +4009,7 @@ const en = {
     ],
     looking: 'Looking…',
     stopped: 'Stopped',
-    ended: 'The agent has stopped. Start a new conversation to go on.',
+    ended: 'This session has ended. Your next question starts a fresh session.',
     tools: {
       list_servers: 'Listed the server',
       server_overview: 'Read the overview',
@@ -4022,7 +4025,7 @@ const en = {
     },
     toolOther: (name: string) => `Called ${name}`,
     toolFailed: 'failed',
-    toolRunning: 'reading…',
+    toolRunning: 'working…',
     commandLog: 'Commands in the Command log',
     copy: 'Copy',
     copied: 'Copied',

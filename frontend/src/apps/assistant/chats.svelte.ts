@@ -104,6 +104,10 @@ export class Chats {
 
   create(serverID: string, tab = '', select = true, provider = this.preferred) {
     const prev = this.current(serverID, tab)
+    if (prev?.native || (prev?.busy && prev !== this.selected && select)) {
+      if (select) this.selected = prev
+      return prev
+    }
     if (prev) {
       this.stop(prev)
       prev.archived = true
@@ -305,7 +309,10 @@ export class Chats {
         chat.session = session
         chat.ended = false
       }
-      await this.api.send(chat.session, text)
+      await this.api.send(
+        chat.session,
+        text === t.assistant.localExample ? 'local run hostname' : text,
+      )
     } catch {
       if (chat.generation === generation) chat.fail(t.assistant.failed)
     }

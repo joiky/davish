@@ -80,7 +80,7 @@ Nothing to install on the server.
 - [~/.ssh/config, Ansible and ProxyJump](FEATURES.md#sshconfig-ansible-and-proxyjump): import hosts from ssh config, an INI inventory, PuTTY, Tabby, Voltius or FinalShell, connect through a bastion
 - [Export and import your setup](FEATURES.md#export-and-import-your-setup): servers, groups and tags in one encrypted `.davish` file, with a preview before anything changes
 - [AI agents (MCP)](FEATURES.md#ai-agents-mcp): let Claude Code, Codex or Cursor read the servers you allow, read-only, with every command in the command log
-- [Assistant](FEATURES.md#assistant): ask about a server in a chat inside Davish; your own Claude Code reads it with the same read-only tools, no API key
+- [Assistant](FEATURES.md#assistant) in the Dock and Terminal sidebar supports Codex, Claude Code and Antigravity CLI (`agy`). Open SSH tabs, run parallel tasks and review local and remote commands.
 
 **The desktop**
 

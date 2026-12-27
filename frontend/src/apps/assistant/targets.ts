@@ -6,7 +6,13 @@ import { focusTerminal, terminalRequests } from '../../lib/wm/intents.svelte'
 // Only a whole UI request from the composer takes this shortcut. A pasted
 // log, a question about a command or text from a model never does.
 export function wantsTerminal(text: string) {
-  return /^(?:(?:请)?(?:帮我|给我)?(?:打开|开启|启动|显示)(?:一下)?(?:一个|个)?(?:远程|ssh|davish)?终端(?:窗口)?|(?:please )?(?:open|show|launch) (?:(?:the|a) )?(?:(?:davish|remote|ssh) )?terminal(?: window)?|mở (?:cửa sổ )?terminal|abrir (?:el |o )?terminal|terminal öffnen|터미널 열기|ouvrir (?:le )?terminal|افتح الطرفية)[。.!！]?$/iu.test(
+  if (
+    /^(?:请)?(?:帮我|给我)?(?:打开|开|开启|新建|启动|显示)(?:一下)?(?:一个|个|1个)?(?:远程|ssh|davish)?终端(?:窗口|标签页)?[。.!！]?$/iu.test(
+      text.trim().replaceAll(' ', ''),
+    )
+  )
+    return true
+  return /^(?:(?:please )?(?:open|show|launch) (?:(?:the|a) )?(?:(?:davish|remote|ssh) )?terminal(?: window)?|mở (?:cửa sổ )?terminal|abrir (?:el |o )?terminal|terminal öffnen|터미널 열기|ouvrir (?:le )?terminal|افتح الطرفية)[。.!！]?$/iu.test(
     text.trim(),
   )
 }

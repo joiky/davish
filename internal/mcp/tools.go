@@ -215,6 +215,7 @@ func (d Deps) run(ctx context.Context, id, line string) (string, error) {
 func (d Deps) tools() []Tool {
 	return []Tool{
 		{
+			ReadOnly:    true,
 			Name:        "list_servers",
 			Description: "The servers the user allowed in Davish, with their state (only connected ones can be read).",
 			Schema:      schema(nil),
@@ -228,6 +229,7 @@ func (d Deps) tools() []Tool {
 			},
 		},
 		{
+			ReadOnly:    true,
 			Name:        "server_overview",
 			Description: "Kernel, CPU count, load average, uptime, memory and swap, and disk use of each filesystem.",
 			Schema:      schema(map[string]any{"server": serverProp}, "server"),
@@ -236,6 +238,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "top_processes",
 			Description: "The busiest processes by CPU or memory: pid, user, %CPU, %MEM, RSS, elapsed time and command line (cut to 200 characters; it may contain secrets passed as arguments).",
 			Schema: schema(map[string]any{
@@ -252,6 +255,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "disk_usage",
 			Description: "Mounted filesystems with size, used and free space.",
 			Schema:      schema(map[string]any{"server": serverProp}, "server"),
@@ -260,6 +264,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "containers",
 			Description: "Docker or Podman containers, running and stopped, with image, state, status and ports. Environment variables are never read.",
 			Schema:      schema(map[string]any{"server": serverProp}, "server"),
@@ -268,6 +273,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "container_logs",
 			Description: "The last lines a container logged (stdout and stderr, with timestamps).",
 			Schema: schema(map[string]any{
@@ -288,6 +294,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "service_status",
 			Description: "systemd services: without `unit`, every loaded service with its state; with `unit`, that service's detailed status.",
 			Schema: schema(map[string]any{
@@ -302,6 +309,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "journal",
 			Description: "The last lines a systemd unit logged in the journal. Logs may contain secrets.",
 			Schema: schema(map[string]any{
@@ -321,6 +329,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "nginx_sites",
 			Description: "nginx sites: server names, listen ports, root or proxy target, and whether each is enabled.",
 			Schema:      schema(map[string]any{"server": serverProp}, "server"),
@@ -329,6 +338,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "listening_ports",
 			Description: "TCP and UDP ports the server listens on, with the address and the program.",
 			Schema:      schema(map[string]any{"server": serverProp}, "server"),
@@ -337,6 +347,7 @@ func (d Deps) tools() []Tool {
 			}),
 		},
 		{
+			ReadOnly:    true,
 			Name:        "cron_jobs",
 			Description: "Scheduled jobs: the user's crontab and the system ones, with their schedules.",
 			Schema:      schema(map[string]any{"server": serverProp}, "server"),

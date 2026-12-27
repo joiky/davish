@@ -67,6 +67,8 @@ describe('oneLine', () => {
     expect(oneLine('cd /tmp\nrm -rf x')).toBeNull()
     expect(oneLine('echo a\rreboot')).toBeNull()
     expect(oneLine('printf \u001b[2J')).toBeNull()
+    expect(oneLine('echo a\u009bb')).toBeNull()
+    expect(oneLine('echo a' + String.fromCodePoint(0x202e) + 'b')).toBeNull()
     expect(oneLine('')).toBeNull()
   })
 })

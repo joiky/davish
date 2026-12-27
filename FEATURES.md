@@ -30,6 +30,8 @@ Settings → Terminal changes how it looks and what it keeps: a **color scheme**
 
 ## Saved commands
 
+Open **Terminal → Commands** in the right sidebar. Expand a tag, search, or toggle **A → Z** and **Z → A**. The same server can have commands in several groups, and a command with several tags appears under each one. Select the command to type it into the current tab. The play button asks you to review it before it runs.
+
 Keep the commands you type often, each with a name, for one server or every server. One click types a command into the server's Terminal for you to check and press Enter; nothing runs on its own. Spotlight (`⌘K`) finds them by name or command, and every line of the Command log can be typed into Terminal again or saved as a command. They are stored on your computer, in plain text: when a command looks like it holds a password, token or key, Davish warns you before you save it.
 
 <img src="assets/screenshots/en/snippets.jpg" alt="Saved commands" width="100%">
@@ -335,9 +337,15 @@ It is off by default, and only servers you tick can be read, only while they are
 
 ## Assistant
 
-Ask about a server without leaving Davish. The **Assistant** (in Launchpad) is a chat about the server on screen: ask "why is it slow?" or "what is filling the disk?", and the Claude Code installed and signed in on your computer reads the server with the same eleven read-only tools as [AI agents (MCP)](#ai-agents-mcp), then explains what it found. You need no API key in Davish and do not have to turn MCP on: each conversation gets its own access to this one server, which ends when the conversation does.
+Open **Assistant** in the Dock or **Chat** in the right sidebar of a remote Terminal tab. Choose **Codex**, **Claude Code** or **Antigravity (agy)**. Davish uses the CLI installed on this computer. If you need to sign in, choose **Sign in locally**, press Enter in the local tab, and complete the provider's sign-in. Return to **Check again** when shown. For agy, use the local login button if a request fails. You do not need an API key in Davish or the separate [AI agents (MCP)](#ai-agents-mcp) setting.
 
-Each step shows in the answer (Read disk usage, Read the journal…) and opens to what it read; the commands are in the [command log](#command-log). A one-line command in an answer has **Run in Terminal**, which types it at a prompt on that server and leaves Enter to you; longer ones can be copied. Davish starts Claude Code with none of its own tools (no shell, no file reads or writes, no web), none of your settings, hooks or other MCP servers, in an empty folder, and with nothing saved to disk, so the agent can only read this server, through Davish. What the tools read goes to the AI provider your Claude Code uses and counts against your plan; Davish sends nothing itself.
+- Select a connected server in the Dock chat. **Open terminal** opens an SSH tab and shares the conversation with its sidebar. In a linked chat, it brings that exact tab to the front. Select text in Terminal and use the quote button to include it in a draft. Switching desktops leaves the selected target unchanged.
+- Try `Open two terminals`, or use **Terminal tasks** to start up to eight independent tabs at once. Choose a connected server for each row. Use a blank task to open a shell only. You can view or stop one task while the others continue.
+- Try `run pwd` on the server or `local run hostname` on this computer. Davish shows the diagnostic for approval and displays the result in the chat. These direct requests bypass the model. Only approve a Terminal diagnostic when that shell is waiting at an empty prompt.
+- Ask the assistant to open an app, inspect a log or select a service. Davish asks for confirmation before starting, stopping or restarting a named service or container. Check the target, effect and command. A suggested one-line command in an answer can be typed into Terminal for you to check and run with Enter.
+- **Local tools** starts the provider's own interactive CLI in a separate local tab. Its file, command and other tool permissions come from that CLI. For the chosen server use `davish_link`. Check its connection status in Assistant. A CLI may ask you to trust the temporary workspace. Closing the tab or ending the CLI revokes this connection.
+
+Davish keeps conversations in memory until you quit. Closing the chat window leaves its tasks running. **Stop** or **Take over** ends the current agent session. A command already sent may continue. Questions and tool results sent through a CLI may include logs, count against your plan and be kept by the provider or CLI. See [Assistant permissions](SECURITY.md#assistant).
 
 ![The Assistant answering why a server is slow, with the tools it used](assets/screenshots/en/assistant.jpg)
 

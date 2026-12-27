@@ -108,7 +108,7 @@
     chats.stop(chat)
   }
   function newChat() {
-    chats.create(chat.serverID, chat.tab, !embedded)
+    chats.create(chat.serverID, chat.target ? chat.tab : '', !embedded)
     renaming = false
   }
 
@@ -217,8 +217,9 @@
         class="btn btn-primary"
         disabled={current !== chat || !connected || chat.busy || !!chat.native}
         onclick={() => {
-          launching = null
+          // The template's current binding follows launching reactively.
           chats.openNative(current)
+          launching = null
         }}>{a.localTools}</button
       >
     {/snippet}
@@ -237,6 +238,7 @@
       {#if line}
         <button
           class="btn btn-sm"
+          disabled={!connected}
           onclick={() => {
             if (servers.activeId !== chat.serverID) servers.select(chat.serverID)
             openTerminalAt(chat.serverID, undefined, line)
@@ -342,7 +344,7 @@
           <Icon name="terminal" size={13} />{a.localTools}
         </button>
       {/if}
-      {#if info?.login && !chat.native}
+      {#if info?.login && !info.problem && !chat.native}
         <button
           class="plain"
           title={info.login}
@@ -422,9 +424,7 @@
             <div class="suggestions">
               <button class="chip" onclick={() => ask(a.openTerminal)}>{a.openTerminal}</button>
               {#if hasRuntime}
-                <button class="chip" onclick={() => ask('local run hostname')}
-                  >{a.localExample}</button
-                >
+                <button class="chip" onclick={() => ask(a.localExample)}>{a.localExample}</button>
               {/if}
               {#each a.suggestions as s (s)}
                 <button class="chip" onclick={() => void ask(s)}>{s}</button>
@@ -477,7 +477,7 @@
           </div>
         {/if}
       {/each}
-      {#if chat.ended && !chat.busy}
+      {#if chat.ended && !chat.busy && !chat.archived && !chat.native}
         <p class="muted ended">{a.ended}</p>
       {/if}
     </div>

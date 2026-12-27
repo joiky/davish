@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"davish/internal/conn"
 	"davish/internal/events"
 	"davish/internal/lock"
 	"davish/internal/mcp"
@@ -113,6 +114,7 @@ type Manager struct {
 	mu       sync.Mutex
 	sessions map[string]*session
 	pending  map[string]chan string
+	changes  map[string]uint64 // disconnects per server, locks under the empty key
 	checked  map[string]string // program path + mod time → version, once Check passed
 }
 
@@ -127,7 +129,10 @@ func New(cfg Config) *Manager {
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
 	}
-	return &Manager{cfg: cfg, sessions: map[string]*session{}, pending: map[string]chan string{}, checked: map[string]string{}}
+	return &Manager{
+		cfg: cfg, sessions: map[string]*session{}, pending: map[string]chan string{},
+		checked: map[string]string{}, changes: map[string]uint64{},
+	}
 }
 
 // Find looks for Claude Code and checks it, for the window.
@@ -200,8 +205,9 @@ func newID() (string, error) {
 // Start begins a conversation about serverID and returns its id; events
 // come through Config.Emit until KindExit.
 func (m *Manager) Start(ctx context.Context, serverID, override string) (string, error) {
-	if serverID == "" {
-		return "", errors.New("assistant: no server")
+	epoch := m.epoch(serverID)
+	if serverID == "" || !m.available(ctx, serverID, epoch) {
+		return "", errDenied
 	}
 	exe, _, err := m.program(ctx, override)
 	if err != nil {
@@ -215,14 +221,17 @@ func (m *Manager) Start(ctx context.Context, serverID, override string) (string,
 	if err := os.MkdirAll(work, 0o700); err != nil {
 		return "", fmt.Errorf("assistant: %w", err)
 	}
+	if !m.available(ctx, serverID, epoch) {
+		return "", errDenied
+	}
 	life, cancel := context.WithCancel(ctx)
 	token, release, err := m.grant(id, serverID)
-	revoke := func() {
+	revoke := sync.OnceFunc(func() {
 		cancel()
 		if release != nil {
 			release()
 		}
-	}
+	})
 	if err != nil {
 		cancel()
 		return "", fmt.Errorf("assistant: %w", err)
@@ -238,8 +247,7 @@ func (m *Manager) Start(ctx context.Context, serverID, override string) (string,
 	hide(cmd)
 	stdin, err1 := cmd.StdinPipe()
 	stdout, err2 := cmd.StdoutPipe()
-	tail := &tailBuffer{}
-	cmd.Stderr = tail
+	// CLI diagnostics can contain account details. Leave stderr discarded.
 	if err := errors.Join(err1, err2); err != nil {
 		revoke()
 		_ = os.Remove(config)
@@ -255,7 +263,15 @@ func (m *Manager) Start(ctx context.Context, serverID, override string) (string,
 	m.sessions[id] = s
 	m.mu.Unlock()
 	m.cfg.Log.Info("assistant: conversation started", "op", "assistant", "session", id, "server", serverID)
-	go m.read(s, stdout, tail)
+	stop := context.AfterFunc(ctx, func() { m.Stop(id) })
+	go func() {
+		defer stop()
+		m.read(s, stdout)
+	}()
+	if !m.available(life, serverID, epoch) {
+		m.Stop(id)
+		return "", errDenied
+	}
 	return id, nil
 }
 
@@ -279,7 +295,7 @@ func writeConfig(path, self, name string, expand bool) error {
 }
 
 // read turns the agent's output into events until it exits, then cleans up.
-func (m *Manager) read(s *session, stdout io.Reader, tail *tailBuffer) {
+func (m *Manager) read(s *session, stdout io.Reader) {
 	emit := func(e Event) {
 		e.Session = s.id
 		m.cfg.Emit(e)
@@ -290,18 +306,26 @@ func (m *Manager) read(s *session, stdout io.Reader, tail *tailBuffer) {
 		raw, err := readLine(r)
 		if len(raw) > 0 && !stopped {
 			for _, e := range Parse(raw) {
+				if e.Kind == KindDone {
+					s.mu.Lock()
+					s.busy = false
+					s.mu.Unlock()
+				}
 				emit(e)
 				if e.Kind == KindError {
 					// The switches did not hold: stop before any question.
 					stopped = true
-					m.cfg.Log.Warn("assistant: agent stopped", "op", "assistant", "session", s.id, "why", e.Text)
+					m.cfg.Log.Warn("assistant: unexpected agent tools", "op", "assistant", "session", s.id)
 					go m.Stop(s.id)
 				}
 			}
 		}
 		if err != nil {
 			if !errors.Is(err, io.EOF) && !stopped {
-				emit(Event{Kind: KindError, Text: err.Error()})
+				emit(Event{Kind: KindError, Failed: true})
+				// A protocol error can leave the agent blocked writing more
+				// output. End it before waiting for the process.
+				go m.Stop(s.id)
 			}
 			break
 		}
@@ -313,11 +337,7 @@ func (m *Manager) read(s *session, stdout io.Reader, tail *tailBuffer) {
 	s.revoke()
 	_ = os.Remove(s.config)
 	close(s.done)
-	exit := Event{Kind: KindExit}
-	if err != nil {
-		exit.Failed = true
-		exit.Text = tail.last()
-	}
+	exit := Event{Kind: KindExit, Failed: err != nil}
 	m.cfg.Log.Info("assistant: conversation ended", "op", "assistant", "session", s.id, "err", err)
 	emit(exit)
 }
@@ -350,7 +370,8 @@ func (m *Manager) Send(id, text string) error {
 	m.mu.Lock()
 	s := m.sessions[id]
 	m.mu.Unlock()
-	if s == nil || s.nativePTY != "" {
+	if s == nil || s.nativePTY != "" || s.lifetime.Err() != nil ||
+		(m.cfg.CheckTarget != nil && m.cfg.CheckTarget(s.serverID) != nil) {
 		return errors.New("assistant: the conversation has ended")
 	}
 	s.mu.Lock()
@@ -385,6 +406,7 @@ func (m *Manager) Send(id, text string) error {
 	if _, err := s.stdin.Write(b); err != nil {
 		return fmt.Errorf("assistant: %w", err)
 	}
+	s.busy = true
 	return nil
 }
 
@@ -438,39 +460,48 @@ func (m *Manager) StopAll() {
 	wg.Wait()
 }
 
-// Observe ends every conversation when the app locks. The app passes every
-// event it emits.
+// epoch distinguishes the connection and lock state when a launch began.
+// A fast reconnect or unlock during a slow CLI probe still invalidates it.
+func (m *Manager) epoch(serverID string) uint64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.changes[""] + m.changes[serverID]
+}
+
+func (m *Manager) available(ctx context.Context, serverID string, epoch uint64) bool {
+	return ctx.Err() == nil && (m.cfg.CheckTarget == nil || m.cfg.CheckTarget(serverID) == nil) &&
+		m.epoch(serverID) == epoch
+}
+
+// Observe revokes access synchronously, even when the chat window is closed.
+// Only shutting down the processes runs outside the event handler.
 func (m *Manager) Observe(name string, payload any) {
-	if name != events.LockState {
+	var server string
+	switch name {
+	case events.ConnStatus:
+		st, ok := payload.(conn.Status)
+		if !ok || st.State == conn.StateConnected || st.ServerID == "" {
+			return
+		}
+		server = st.ServerID
+	case events.LockState:
+		if st, ok := payload.(lock.State); !ok || !st.Locked {
+			return
+		}
+	default:
 		return
 	}
-	if st, ok := payload.(lock.State); ok && st.Locked {
-		go m.StopAll()
+	m.mu.Lock()
+	m.changes[server]++
+	var expired []*session
+	for _, s := range m.sessions {
+		if server == "" || s.serverID == server {
+			expired = append(expired, s)
+		}
 	}
-}
-
-// tailBuffer keeps the end of the agent's stderr, for why it exited.
-type tailBuffer struct {
-	mu  sync.Mutex
-	buf []byte
-}
-
-const tailSize = 2 << 10
-
-func (t *tailBuffer) Write(p []byte) (int, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.buf = append(t.buf, p...)
-	if len(t.buf) > tailSize {
-		t.buf = t.buf[len(t.buf)-tailSize:]
+	m.mu.Unlock()
+	for _, s := range expired {
+		s.revoke()
+		go m.Stop(s.id)
 	}
-	return len(p), nil
-}
-
-// last is the last non-empty line, cut short.
-func (t *tailBuffer) last() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	lines := strings.Split(strings.TrimSpace(string(t.buf)), "\n")
-	return clip(strings.TrimSpace(lines[len(lines)-1]), 300)
 }

@@ -80,6 +80,8 @@
 - [إعدادات SSH وAnsible وProxyJump](FEATURES.md#sshconfig-ansible-and-proxyjump) تتيح استيراد المضيفين من إعدادات SSH أو جرد INI أو PuTTY أو Tabby أو Voltius أو FinalShell والاتصال عبر خادم وسيط.
 
 **سطح المكتب**
+- [المساعد](FEATURES.md#assistant) في Dock والشريط الجانبي للطرفية يدعم Codex وClaude Code وAntigravity CLI (`agy`). افتح علامات تبويب SSH وشغّل مهام متوازية وراجع الأوامر المحلية والبعيدة.
+
 
 - [البحث السريع ومشغّل التطبيقات](FEATURES.md#spotlight--launchpad) يتيحان فتح التطبيقات بالاختصار `⌘K` وتصفّحها حسب المجموعة.
 - [شريط القوائم والمساعدة](FEATURES.md#menu-bar-and-help) يعرضان الأوامر والاختصارات، مع زر مساعدة في كل تطبيق وخيار لتحديد ما يظهر عند التشغيل.

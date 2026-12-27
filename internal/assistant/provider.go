@@ -127,7 +127,8 @@ func (m *Manager) Open(ctx context.Context, provider, serverID, override string)
 	if provider == Claude {
 		return m.Start(ctx, serverID, override)
 	}
-	if serverID == "" || m.cfg.Tools == nil {
+	epoch := m.epoch(serverID)
+	if serverID == "" || m.cfg.Tools == nil || !m.available(ctx, serverID, epoch) {
 		return "", errors.New("assistant: no server")
 	}
 	info := m.Probe(ctx, provider, override)
@@ -148,6 +149,10 @@ func (m *Manager) Open(ctx context.Context, provider, serverID, override string)
 	m.sessions[id] = s
 	m.mu.Unlock()
 	go m.converse(child, s, provider, info.Path, work)
+	if !m.available(child, serverID, epoch) {
+		m.Stop(id)
+		return "", errDenied
+	}
 	return id, nil
 }
 
