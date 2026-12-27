@@ -318,3 +318,26 @@ func TestStartsInDirectory(t *testing.T) {
 		t.Error("relative start directory accepted")
 	}
 }
+
+func TestDiagnosticIsScopedToInteractiveShell(t *testing.T) {
+	m, id := connect(t)
+	scr := &screen{}
+	svc := term.New(m, scr, slog.New(slog.DiscardHandler))
+	t.Cleanup(svc.CloseAll)
+	sid, err := svc.Start(t.Context(), id, 100, 24, false, "/tmp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Write(sid, "echo previous-$((21*2))\n"); err != nil {
+		t.Fatal(err)
+	}
+	scr.waitFor(t, func(out string, _ *term.Exit) bool { return strings.Contains(out, "previous-42") })
+	out, code, err := svc.RunDiagnostic(t.Context(), id, sid, "pwd")
+	if err != nil || code != 0 || out != "/tmp" {
+		t.Fatalf("unexpected scoped diagnostic result, status %d, err %v", code, err)
+	}
+	if err := svc.Write(sid, "echo manual-$((7*6))\n"); err != nil {
+		t.Fatal(err)
+	}
+	scr.waitFor(t, func(out string, _ *term.Exit) bool { return strings.Contains(out, "manual-42") })
+}

@@ -56,6 +56,7 @@
   const online = $derived(server?.state === 'connected')
 
   interface Tab {
+    onReady?: TerminalRequest['onReady']
     id: number
     /** A shell on this computer, not on the server (ADR 0034). */
     local?: boolean
@@ -89,6 +90,7 @@
   let nextId = 1
   const tabAt = (req?: TerminalRequest, local = false): Tab => ({
     id: nextId++,
+    onReady: req?.onReady,
     local: req?.local ?? local,
     cwd: req?.dir ?? '~',
     startDir: req?.dir,
@@ -155,6 +157,13 @@
     writes.set(tab.id, next)
   }
 
+  function link(tab: Tab, success: boolean) {
+    const ready = tab.onReady
+    if (!ready) return
+    tab.onReady = undefined
+    ready(success ? tabKey({ windowId: win.id, tabId: tab.id, session: tab.session }) : '')
+  }
+
   function connect(tab: Tab, term: Terminal) {
     if (tab.deploy) deploys.onInterrupt(tab.deploy, () => interrupt(tab))
     term.parser.registerOscHandler(7, (data) => {
@@ -175,6 +184,7 @@
     terms.set(tab.id, term)
     if (!hasRuntime) {
       mock(tab, term)
+      queueMicrotask(() => link(tab, terms.get(tab.id) === term))
       return
     }
     term.onData((data) => {
@@ -253,6 +263,7 @@
           }
           sessions.set(id, tab)
           tab.session = id
+          link(tab, true)
           tab.resize = ptyResizer((c, r) =>
             sessions.has(id) ? termResize(id, c, r) : Promise.resolve(),
           )
@@ -270,6 +281,7 @@
             limited = tab.id
           } else term.write(`\r\n\x1b[31m${t.terminal.startFailed}\x1b[0m\r\n`)
           tab.lost = 'failed'
+          link(tab, false)
         })
         .finally(() => (tab.starting = false))
     }
@@ -422,7 +434,9 @@
     const i = tabs.findIndex((tb) => tb.id === id)
     if (i === -1) return Promise.resolve()
     if (limited === id) limited = null
-    const session = tabs[i]?.session
+    const closing = tabs[i]
+    if (closing) link(closing, false)
+    const session = closing?.session
     if (session) sessions.delete(session)
     clearTimeout(quiet.get(id))
     quiet.delete(id)

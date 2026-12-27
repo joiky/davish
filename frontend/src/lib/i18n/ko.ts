@@ -3939,6 +3939,15 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: 'Ouvrir le terminal',
+    opened: 'Le terminal Davish est ouvert. La conversation est liée à sa barre latérale.',
+    linkFailed:
+      'Impossible de lier le shell distant. Vérifiez la connexion et les sessions SSH disponibles.',
+    review: 'Exécuter ce diagnostic ?',
+    effect:
+      'Vérifiez que le shell attend une commande. Elle s’exécutera dans cet onglet et le résultat sera envoyé au fournisseur choisi. Reprendre la main coupe l’accès de l’IA, mais la commande peut continuer.',
+    approve: 'Exécuter une fois',
+    takeOver: 'Reprendre la main',
     target: '대상 서버',
     serverOnly: '서버만',
     linked: '전체 채팅과 동기화',

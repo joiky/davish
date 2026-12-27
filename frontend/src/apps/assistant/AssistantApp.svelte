@@ -12,6 +12,7 @@
   import { openApp } from '../../lib/shell/menuModel.svelte'
   import { servers } from '../../lib/stores/servers.svelte'
   import { settings } from '../../lib/stores/settings.svelte'
+  import Dialog from '../../lib/ui/Dialog.svelte'
   import Empty from '../../lib/ui/Empty.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
   import { openLocalLogin, openTerminalAt } from '../../lib/wm/intents.svelte'
@@ -32,6 +33,7 @@
   const chat = $derived(
     tab ? (chats.current(win.serverID, tab) ?? initial) : (chats.selected ?? initial),
   )
+  const review = $derived(chats.reviews[0])
   const provider = $derived(chat.provider)
   const server = $derived(servers.list.find((s) => s.id === chat.serverID))
   const connected = $derived(!chat.archived && (!hasRuntime || server?.state === 'connected'))
@@ -136,6 +138,29 @@
 </script>
 
 {#if !embedded}
+  {#if review}
+    {@const target = review.chat.target}
+    {@const host = servers.list.find((s) => s.id === review.chat.serverID)}
+    {#key review.id}
+      <Dialog open title={a.review} onclose={() => chats.review(review.id, false)}>
+        <strong
+          >{host?.name} · {host?.host} · {t.apps.terminal} #{target?.tabId} · {target?.label}</strong
+        >
+        <pre class="selectable">{review.command}</pre>
+        <p>{a.effect}</p>
+        {#snippet footer()}
+          <button class="btn" onclick={() => chats.review(review.id, false)}
+            >{t.common.cancel}</button
+          >
+          <button
+            class="btn btn-primary"
+            disabled={!target?.session}
+            onclick={() => chats.review(review.id, true)}>{a.approve}</button
+          >
+        {/snippet}
+      </Dialog>
+    {/key}
+  {/if}
   <TitleBar>
     <span class="title">{server ? a.about(server.name) : win.title}</span>
     <button
@@ -348,6 +373,7 @@
           />
           {#if connected}
             <div class="suggestions">
+              <button class="chip" onclick={() => ask(a.openTerminal)}>{a.openTerminal}</button>
               {#each a.suggestions as s (s)}
                 <button class="chip" onclick={() => void ask(s)}>{s}</button>
               {/each}
@@ -421,7 +447,7 @@
       {#if chat.busy}
         <button class="btn" onclick={stop}>
           <Icon name="stop" size={13} />
-          {a.stop}
+          {chat.target ? a.takeOver : a.stop}
         </button>
       {:else}
         <button

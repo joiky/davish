@@ -1,0 +1,136 @@
+package assistant
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"davish/internal/audit"
+	"davish/internal/mcp"
+	"davish/internal/term"
+)
+
+const actionPrompt = "When the user asks to open a terminal use open_terminal in Davish, not OS instructions. To run an allowed diagnostic in their terminal use run_terminal (command), which asks for approval. Never claim success without a tool result. Respect rejection and do not repeat a denied action. "
+
+func actionList() string {
+	return "Allowed run_terminal commands: " + strings.Join(term.Diagnostics(), ", ") + ". "
+}
+
+// Terminal runs diagnostics in a linked SSH session.
+type Terminal interface {
+	RunDiagnostic(context.Context, string, string, string) (string, int, error)
+}
+
+// Auditor records the command and status without the terminal output.
+type Auditor interface {
+	Add(audit.Entry) audit.Entry
+}
+
+type actionGranter interface {
+	GrantAssistant(string, []mcp.Tool) (string, func(), error)
+}
+
+func (m *Manager) grant(id, serverID string) (string, func(), error) {
+	if g, ok := m.cfg.Grant.(actionGranter); ok {
+		return g.GrantAssistant(serverID, m.actionTools(id, serverID))
+	}
+	return m.cfg.Grant.Grant(serverID)
+}
+
+var errDenied = errors.New("assistant: action declined or unavailable")
+
+func (m *Manager) actionTools(id, serverID string) []mcp.Tool {
+	if m.cfg.CheckTarget == nil || m.cfg.Terminal == nil {
+		return nil
+	}
+	return []mcp.Tool{
+		{
+			Name: "open_terminal", Description: "Open or focus the remote Davish terminal linked to this conversation. No command is run.",
+			Schema: map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": false},
+			Call: func(ctx context.Context, raw json.RawMessage) (string, error) {
+				return m.action(ctx, id, serverID, "open_terminal", raw)
+			},
+		},
+		{
+			Name: "run_terminal", Description: "Ask the user to run one fixed diagnostic in this conversation's remote terminal. Returns only that command's output and exit code.",
+			Schema: map[string]any{"type": "object", "properties": map[string]any{"command": map[string]any{"type": "string", "enum": term.Diagnostics()}}, "required": []string{"command"}, "additionalProperties": false},
+			Call: func(ctx context.Context, raw json.RawMessage) (string, error) {
+				return m.action(ctx, id, serverID, "run_terminal", raw)
+			},
+		},
+	}
+}
+
+// Respond consumes the request before delivering its result. A delayed
+// confirmation can never be reused by a later turn.
+func (m *Manager) Respond(id, result string) {
+	m.mu.Lock()
+	reply := m.pending[id]
+	delete(m.pending, id)
+	m.mu.Unlock()
+	if reply != nil {
+		reply <- result
+	}
+}
+
+func (m *Manager) action(ctx context.Context, id, serverID, name string, raw json.RawMessage) (string, error) {
+	var input struct {
+		Server  string `json:"server"`
+		Command string `json:"command,omitempty"`
+	}
+	if len(raw) > 0 && json.Unmarshal(raw, &input) != nil || input.Server != "" && input.Server != serverID {
+		return "", errDenied
+	}
+	input.Server = serverID
+	if name == "run_terminal" && term.DiagnosticLine(input.Command) == "" || name == "open_terminal" && input.Command != "" {
+		return "", errDenied
+	}
+	m.mu.Lock()
+	s := m.sessions[id]
+	m.mu.Unlock()
+	if s == nil || s.serverID != serverID || s.lifetime == nil || s.lifetime.Err() != nil || m.cfg.CheckTarget(serverID) != nil || ctx.Err() != nil {
+		return "", errDenied
+	}
+	child, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	stop := context.AfterFunc(s.lifetime, cancel) //nolint:contextcheck // combine the provider request with the separate session lifetime
+	defer stop()
+	key, err := newID()
+	if err != nil {
+		return "", errDenied
+	}
+	reply := make(chan string, 1)
+	m.mu.Lock()
+	m.pending[key] = reply
+	m.mu.Unlock()
+	data, _ := json.Marshal(input)
+	m.cfg.Emit(Event{Session: id, Kind: KindRequest, Tool: name, ID: key, Input: data})
+	defer func() {
+		m.Respond(key, "")
+		m.cfg.Emit(Event{Session: id, Kind: KindResolved, ID: key})
+	}()
+	var terminal string
+	select {
+	case <-child.Done():
+		return "", errDenied
+	case terminal = <-reply:
+	}
+	if terminal == "" || s.lifetime.Err() != nil || child.Err() != nil || m.cfg.CheckTarget(serverID) != nil {
+		return "", errDenied
+	}
+	if name == "open_terminal" {
+		return "Davish terminal opened and linked.", nil
+	}
+	start := time.Now()
+	out, code, err := m.cfg.Terminal.RunDiagnostic(child, serverID, terminal, input.Command)
+	if m.cfg.Audit != nil {
+		m.cfg.Audit.Add(audit.Entry{ServerID: serverID, App: "assistant", Command: input.Command, Time: start.UnixMilli(), DurMs: time.Since(start).Milliseconds(), Exit: code})
+	}
+	if err != nil || child.Err() != nil || s.lifetime.Err() != nil || m.cfg.CheckTarget(serverID) != nil {
+		return "", errDenied
+	}
+	return fmt.Sprintf("exit %d\n%s", code, out), nil
+}

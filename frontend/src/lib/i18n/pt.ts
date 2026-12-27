@@ -4030,6 +4030,15 @@ const pt = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: 'Abrir terminal',
+    opened: 'O terminal do Davish está aberto. A conversa está ligada à barra lateral.',
+    linkFailed:
+      'Não foi possível conectar o shell remoto. Verifique a conexão e as sessões SSH disponíveis.',
+    review: 'Executar este diagnóstico?',
+    effect:
+      'Confirme que o shell está aguardando um comando. A execução será nesta aba e a saída irá para o provedor selecionado. Assumir o controle corta o acesso da IA, mas o comando pode continuar.',
+    approve: 'Executar uma vez',
+    takeOver: 'Assumir controle',
     target: 'Servidor de destino',
     serverOnly: 'Somente servidor',
     linked: 'Chat global sincronizado',

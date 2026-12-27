@@ -4062,6 +4062,14 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: 'Terminal öffnen',
+    opened: 'Das Davish-Terminal ist geöffnet. Der Chat ist mit der Seitenleiste verbunden.',
+    linkFailed: 'Remote-Shell nicht verfügbar. Verbindung und freie SSH-Sitzungen prüfen.',
+    review: 'Diesen Diagnosebefehl ausführen?',
+    effect:
+      'Nur an einer freien Eingabeaufforderung bestätigen. Der Befehl läuft in diesem Tab und die Ausgabe geht an den gewählten Anbieter. Beim Übernehmen endet der KI-Zugriff, der Befehl kann weiterlaufen.',
+    approve: 'Einmal ausführen',
+    takeOver: 'Übernehmen',
     target: 'Serveur cible',
     serverOnly: 'Serveur seul',
     linked: 'Discussion globale synchronisée',

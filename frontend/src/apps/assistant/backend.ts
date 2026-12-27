@@ -2,6 +2,7 @@
 import {
   assistantFind,
   assistantSend,
+  assistantRespond,
   assistantStart,
   assistantStop,
   type AssistantInfo,
@@ -79,6 +80,8 @@ export const backend = {
     void demoTurn(id)
     return Promise.resolve()
   },
+  respond: (id: string, result: string): Promise<void> =>
+    hasRuntime ? assistantRespond(id, result) : Promise.resolve(),
   stop: (id: string): Promise<void> => {
     if (hasRuntime) return assistantStop(id)
     emit({ session: id, kind: 'exit' })

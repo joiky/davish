@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/crypto/ssh"
@@ -94,8 +95,11 @@ type session struct {
 	// goroutine, and x/crypto/ssh builds every data packet of a channel in
 	// one shared buffer: two keys written at once could send a corrupt
 	// packet, and the server then drops the whole connection.
-	writeMu sync.Mutex
-	stdin   io.WriteCloser
+	writeMu     sync.Mutex
+	capture     atomic.Pointer[diagnostic]
+	partial     bool
+	interactive bool
+	stdin       io.WriteCloser
 }
 
 // control is what Resize, Close and CloseAll need from a session: an SSH
@@ -168,7 +172,7 @@ func (s *Service) StartIn(ctx context.Context, serverID string, cols, rows int, 
 	if os != platform.Windows {
 		command = shellCommand(prompt && loginShellIsBash(client), dir, tmux)
 	}
-	id, _, err := s.open(serverID, client, cols, rows, command, nil)
+	id, _, err := s.open(serverID, client, cols, rows, command, nil, os != platform.Windows && tmux == "")
 	return id, err
 }
 
@@ -191,12 +195,12 @@ func (s *Service) Run(ctx context.Context, serverID string, cols, rows int, comm
 	if err != nil {
 		return "", nil, err
 	}
-	return s.open(serverID, client, cols, rows, command, onStart)
+	return s.open(serverID, client, cols, rows, command, onStart, false)
 }
 
 // open starts command (the login shell when empty) on a new PTY session
 // and pumps its output until it ends.
-func (s *Service) open(serverID string, client *ssh.Client, cols, rows int, command string, onStart func(string)) (string, <-chan int, error) {
+func (s *Service) open(serverID string, client *ssh.Client, cols, rows int, command string, onStart func(string), interactive bool) (string, <-chan int, error) {
 	sess, err := client.NewSession()
 	if err != nil {
 		return "", nil, apperr.Session(err)
@@ -213,7 +217,7 @@ func (s *Service) open(serverID string, client *ssh.Client, cols, rows int, comm
 		return "", nil, err
 	}
 	s.mu.Lock()
-	s.sessions[id] = &session{serverID: serverID, ctl: sshControl{sess}, stdin: stdin}
+	s.sessions[id] = &session{serverID: serverID, interactive: interactive, ctl: sshControl{sess}, stdin: stdin}
 	s.mu.Unlock()
 	if onStart != nil {
 		onStart(id)
@@ -300,6 +304,17 @@ func startShell(sess *ssh.Session, cols, rows int, command string) (io.WriteClos
 
 // pump batches bursts, but sends the first echo after idle immediately.
 func (s *Service) pump(id string, r io.Reader) {
+	sess, _ := s.get(id)
+	if sess != nil {
+		defer func() {
+			if d := sess.capture.Load(); d != nil {
+				select {
+				case d.result <- outcome{exit: -1}:
+				default:
+				}
+			}
+		}()
+	}
 	chunks := make(chan []byte, queueDepth)
 	go func() {
 		defer close(chunks)
@@ -323,6 +338,11 @@ func (s *Service) pump(id string, r io.Reader) {
 	var pending []byte
 	flush := func() {
 		if len(pending) > 0 {
+			if sess != nil {
+				if d := sess.capture.Load(); d != nil {
+					d.feed(pending)
+				}
+			}
 			s.emit.Emit(events.TermData, Data{ID: id, B64: base64.StdEncoding.EncodeToString(pending)})
 			pending = pending[:0]
 		}
@@ -385,6 +405,18 @@ func (s *Service) Write(id, data string) error {
 		return err
 	}
 	sess.writeMu.Lock()
+	if sess.capture.Load() != nil {
+		sess.writeMu.Unlock()
+		return errors.New("terminal diagnostic in progress")
+	}
+	if len(data) > 0 {
+		switch data[len(data)-1] {
+		case '\r', '\n', 3, 21:
+			sess.partial = false
+		default:
+			sess.partial = true
+		}
+	}
 	_, err = io.WriteString(sess.stdin, data)
 	sess.writeMu.Unlock()
 	if err != nil {

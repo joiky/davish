@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Yêu cầu trợ lý trên Dock mở thẻ SSH đồng bộ, duyệt từng lệnh chẩn đoán, xem kết quả ở cả hai nơi và tiếp quản khi cần.
 - Cửa sổ AI chung theo bạn khi chuyển máy chủ. Chia sẻ trò chuyện với một tab, trích văn bản đã chọn và xem lại các cuộc trò chuyện đã đặt tên đến khi thoát Davish.
 - Trợ lý hỗ trợ Google Antigravity CLI (agy) và đăng nhập cục bộ bằng agy login.
 - Trợ lý trên Dock và thanh bên Terminal cho chọn Codex hoặc Claude Code, đăng nhập qua CLI trên máy bạn và đọc máy chủ đã chọn.

@@ -3923,6 +3923,14 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: 'Mở Terminal',
+    opened: 'Đã mở Terminal của Davish và đồng bộ cuộc trò chuyện với thanh bên.',
+    linkFailed: 'Không thể kết nối shell từ xa. Kiểm tra kết nối và số phiên SSH khả dụng.',
+    review: 'Chạy lệnh chẩn đoán này?',
+    effect:
+      'Chỉ chấp nhận khi shell đang chờ lệnh. Lệnh chạy trong thẻ này và gửi kết quả cho nhà cung cấp đã chọn. Khi bạn tiếp quản, AI mất quyền truy cập nhưng lệnh có thể vẫn chạy.',
+    approve: 'Chạy một lần',
+    takeOver: 'Tiếp quản',
     target: 'Máy chủ đích',
     serverOnly: 'Chỉ máy chủ',
     linked: 'Đồng bộ trò chuyện chung',

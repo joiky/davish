@@ -4071,6 +4071,14 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: '터미널 열기',
+    opened: 'Davish 터미널이 열리고 사이드바에 대화가 연결되었습니다.',
+    linkFailed: '원격 셸을 연결할 수 없습니다. 연결과 사용 가능한 SSH 세션을 확인하세요.',
+    review: '이 진단 명령을 실행할까요?',
+    effect:
+      '셸이 입력 대기 상태인지 확인하세요. 이 탭에서 명령을 실행하고 출력을 선택한 제공자에게 보냅니다. 직접 제어하면 AI 접근은 중단되지만 명령은 계속 실행될 수 있습니다.',
+    approve: '한 번 실행',
+    takeOver: '직접 제어',
     target: 'Zielserver',
     serverOnly: 'Nur Server',
     linked: 'Mit globalem Chat geteilt',

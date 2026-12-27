@@ -78,6 +78,8 @@ export function openAudit(serverID: string) {
 }
 
 export interface TerminalRequest {
+  /** Resolved only by this new tab, after its remote PTY attaches. */
+  onReady?: (key: string) => void
   /** Local CLI login is never sent over SSH. */
   local?: boolean
   serverID: string

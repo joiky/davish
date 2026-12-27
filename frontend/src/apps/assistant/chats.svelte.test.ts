@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import { terminalTabs, tabKey } from '../../lib/stores/terminalTabs.svelte'
 import { backend } from './backend'
 import { Chats } from './chats.svelte'
 
+vi.mock('../../lib/shell/menuModel.svelte', () => ({ openApp: vi.fn() }))
 function fixture() {
   const api = {
     ...backend,
@@ -47,5 +49,71 @@ describe('global and terminal conversations', () => {
     expect(c.turns[1]?.parts).toEqual([])
     expect(hub.current('a', 'tab')).toBe(next)
     expect(hub.threads).toContain(c)
+  })
+})
+
+describe('Davish terminal actions', () => {
+  it('opens the Dock request locally and only confirms a successful link', async () => {
+    const { api } = fixture()
+    const link = vi.fn(async (_server: string, _tab: string, bind: (key: string) => boolean) =>
+      bind('exact terminal'),
+    )
+    const hub = new Chats(api, link)
+    const c = hub.create('srv', '', true, 'codex')
+    await hub.ask(c, '打开终端')
+    expect(hub.current('srv', 'exact terminal')).toBe(c)
+    expect(c.turns[1]?.busy).toBe(false)
+    expect(c.turns[1]?.parts[0]?.kind).toBe('text')
+    expect(api.send).not.toHaveBeenCalled()
+    link.mockResolvedValueOnce(false)
+    await hub.ask(c, 'Please open a terminal.')
+    expect(c.turns[3]?.error).toBeTruthy()
+    await hub.ask(c, '这段日志中有“打开终端”，是什么意思？')
+    expect(link).toHaveBeenCalledTimes(2)
+    expect(api.send).toHaveBeenCalledTimes(1)
+  })
+
+  it('ties approval to one live tab and drops it on takeover or reconnect', async () => {
+    const { api } = fixture()
+    const respond = vi.fn(async () => {})
+    const hub = new Chats({ ...api, respond })
+    const serverID = 'dangth-vps'
+    const tab = { windowId: 'win', tabId: 3, session: 'pty', label: 'shell' }
+    const off = terminalTabs.add('win', { serverID, tabs: () => [tab], close: async () => {} })
+    try {
+      const c = hub.create(serverID, tabKey(tab), true, 'agy')
+      await hub.ask(c, 'check pwd')
+      const request = (id: string) =>
+        hub.receive({
+          session: 'session',
+          kind: 'request',
+          tool: 'run_terminal',
+          id,
+          input: { server: serverID, command: 'pwd' },
+        })
+      request('r1')
+      await vi.waitFor(() => expect(hub.reviews).toHaveLength(1))
+      expect(hub.reviews[0]?.command).toBe('pwd')
+      expect(respond).not.toHaveBeenCalled()
+      hub.review('r1', true)
+      hub.review('r1', true)
+      expect(respond).toHaveBeenCalledTimes(1)
+      expect(respond).toHaveBeenLastCalledWith('r1', 'pty')
+      request('r2')
+      await vi.waitFor(() => expect(hub.reviews).toHaveLength(1))
+      tab.session = 'replacement'
+      hub.review('r2', true)
+      expect(respond).toHaveBeenLastCalledWith('r2', '')
+      tab.session = 'pty'
+      request('r3')
+      await vi.waitFor(() => expect(hub.reviews).toHaveLength(1))
+      hub.stop(c)
+      expect(respond).toHaveBeenLastCalledWith('r3', '')
+      expect(hub.reviews).toHaveLength(0)
+      request('r4')
+      expect(respond).toHaveBeenLastCalledWith('r4', '')
+    } finally {
+      off()
+    }
   })
 })

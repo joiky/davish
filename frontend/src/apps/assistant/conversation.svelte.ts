@@ -68,6 +68,11 @@ export class Conversation {
     if (last?.busy) {
       last.busy = false
       last.stopped = true
+      for (const p of last.parts)
+        if (p.kind === 'tool' && !p.done) {
+          p.done = true
+          p.failed = true
+        }
     }
   }
 

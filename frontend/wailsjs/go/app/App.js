@@ -26,6 +26,10 @@ export function AssistantFind(arg1, arg2) {
   return window['go']['app']['App']['AssistantFind'](arg1, arg2);
 }
 
+export function AssistantRespond(arg1, arg2) {
+  return window['go']['app']['App']['AssistantRespond'](arg1, arg2);
+}
+
 export function AssistantSend(arg1, arg2) {
   return window['go']['app']['App']['AssistantSend'](arg1, arg2);
 }

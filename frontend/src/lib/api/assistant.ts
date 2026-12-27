@@ -21,4 +21,5 @@ export const assistantFind = (provider: Provider, cliPath: string) =>
 export const assistantStart = (provider: Provider, serverID: string, cliPath: string) =>
   App.AssistantStart(provider, serverID, cliPath)
 export const assistantSend = (id: string, text: string) => App.AssistantSend(id, text)
+export const assistantRespond = (id: string, result: string) => App.AssistantRespond(id, result)
 export const assistantStop = (id: string) => App.AssistantStop(id)

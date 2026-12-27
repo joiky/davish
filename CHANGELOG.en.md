@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Ask the Dock assistant to open a linked SSH terminal. Review each requested diagnostic, see its result in both views and take over at any time.
 - One global AI window follows workspace changes. Share a conversation with a terminal tab, quote selected text and revisit named chats until Davish quits.
 - The assistant supports Google Antigravity CLI (agy) with local sign-in through agy login.
 - Choose Codex or Claude Code from the Dock or Terminal sidebar. Use local CLI sign-in and inspect the selected server with Davish tools.

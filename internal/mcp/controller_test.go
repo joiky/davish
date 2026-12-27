@@ -152,3 +152,33 @@ func TestGrantOpensOneServer(t *testing.T) {
 		t.Error("the socket stayed open after the last grant")
 	}
 }
+
+func TestAssistantToolsStayPrivate(t *testing.T) {
+	w := &world{servers: []ServerRef{{ID: "a", State: "connected"}}}
+	c, _, _ := newController(t, w)
+	token, revoke, err := c.GrantAssistant("a", []Tool{{Name: "open_terminal"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer revoke()
+	gate, ok := c.host.gateFor(token)
+	if !ok {
+		t.Fatal("missing private grant")
+	}
+	for _, g := range []Gate{c, oneServer{c: c, id: "a"}, gate} {
+		_, private := g.(assistantGate)
+		found := false
+		for _, tool := range c.host.server(g).Tools {
+			if tool.Name == "open_terminal" {
+				found = true
+			}
+		}
+		if found != private {
+			t.Fatal("action outside its private grant")
+		}
+	}
+	revoke()
+	if _, ok := c.host.gateFor(token); ok {
+		t.Fatal("revoked grant still active")
+	}
+}

@@ -3956,6 +3956,15 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: 'Open terminal',
+    opened: 'The Davish terminal is open. This chat is linked to its sidebar.',
+    linkFailed:
+      'Could not attach the remote shell. Check the connection and available SSH sessions.',
+    review: 'Run this diagnostic?',
+    effect:
+      'Use an idle shell prompt only. The command will run in this tab and its output will go to the selected provider. Taking over stops AI access but may leave a command running.',
+    approve: 'Run once',
+    takeOver: 'Take over',
     target: 'Target server',
     serverOnly: 'Server only',
     linked: 'Shared with global chat',

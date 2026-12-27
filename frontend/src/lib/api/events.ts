@@ -283,7 +283,8 @@ export const onOllamaChat = (h: (p: OllamaChatEvent) => void) => on(Events.Ollam
 /** One thing the Assistant's agent did (internal/assistant/stream.go). */
 export interface AssistantEvent {
   session: string
-  kind: 'ready' | 'text' | 'tool' | 'toolResult' | 'done' | 'error' | 'exit'
+  kind:
+    'request' | 'resolved' | 'ready' | 'text' | 'tool' | 'toolResult' | 'done' | 'error' | 'exit'
   text?: string
   /** The Davish tool called, without its mcp__davish__ prefix. */
   tool?: string

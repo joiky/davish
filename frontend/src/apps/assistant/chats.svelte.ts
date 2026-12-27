@@ -1,4 +1,5 @@
 import { untrack } from 'svelte'
+import { SvelteMap } from 'svelte/reactivity'
 import { providers, type Provider } from '../../lib/api/assistant'
 import type { AssistantEvent } from '../../lib/api/events'
 import { t } from '../../lib/i18n'
@@ -7,6 +8,8 @@ import { load, save } from '../../lib/stores/persist'
 import { servers } from '../../lib/stores/servers.svelte'
 import { settings } from '../../lib/stores/settings.svelte'
 import { tabKey, terminalTabs } from '../../lib/stores/terminalTabs.svelte'
+import { openApp } from '../../lib/shell/menuModel.svelte'
+import { connected, linkTerminal, wantsTerminal } from './targets'
 import { backend } from './backend'
 import { Conversation } from './conversation.svelte'
 
@@ -42,13 +45,25 @@ export class Thread extends Conversation {
   }
 }
 
+interface Review {
+  id: string
+  chat: Thread
+  tab: string
+  command: string
+}
+
 export class Chats {
+  reviews = $state<Review[]>([])
+  private actions = new SvelteMap<string, Thread>()
   threads = $state<Thread[]>([])
   selected = $state<Thread | null>(null)
   preferred = $state<Provider | null>(null)
   noticeSeen = $state(load('aiNotice', false))
 
-  constructor(private api = backend) {
+  constructor(
+    private api = backend,
+    private link = linkTerminal,
+  ) {
     const p = load<Provider | null>('aiProvider', null)
     if (p && choices.includes(p)) this.preferred = p
   }
@@ -95,6 +110,18 @@ export class Chats {
     chat.draft = ''
     chat.ask(text)
     try {
+      if (wantsTerminal(text)) {
+        const ok = await this.openTerminal(chat, generation)
+        if (chat.generation !== generation) return
+        const answer = chat.turns.at(-1)
+        if (!ok || !answer) {
+          chat.fail(t.assistant.linkFailed)
+          return
+        }
+        answer.parts.push({ kind: 'text', text: t.assistant.opened })
+        answer.busy = false
+        return
+      }
       if (!chat.session || chat.ended) {
         const session = await this.api.start(chat.provider, chat.serverID, settings.assistantCli)
         if (chat.generation !== generation) {
@@ -110,7 +137,85 @@ export class Chats {
     }
   }
 
+  private openTerminal(chat: Thread, generation: number, request?: string, focus = true) {
+    return this.link(
+      chat.serverID,
+      chat.tab,
+      (key) => {
+        if (
+          chat.generation !== generation ||
+          chat.archived ||
+          (request && this.actions.get(request) !== chat)
+        )
+          return false
+        const prev = this.current(chat.serverID, key)
+        if (prev && prev !== chat) {
+          if (prev.session || prev.turns.length || prev.draft || prev.name) return false
+          this.threads = this.threads.filter((x) => x !== prev)
+          if (this.selected === prev) this.selected = chat
+        }
+        chat.tab = key
+        return true
+      },
+      focus,
+    )
+  }
+
+  private clear(id: string) {
+    this.actions.delete(id)
+    this.reviews = this.reviews.filter((r) => r.id !== id)
+  }
+
+  private reply(id: string, result = '') {
+    this.clear(id)
+    void this.api.respond(id, result).catch(() => {})
+  }
+
+  private async request(chat: Thread, event: AssistantEvent) {
+    const { id, tool, input } = event
+    if (!id || this.actions.has(id)) return
+    if (
+      chat.archived ||
+      !chat.busy ||
+      input?.server !== chat.serverID ||
+      !connected(chat.serverID) ||
+      (tool !== 'open_terminal' &&
+        (tool !== 'run_terminal' || typeof input?.command !== 'string' || !input.command))
+    ) {
+      this.reply(id)
+      return
+    }
+    this.actions.set(id, chat)
+    const ok = await this.openTerminal(chat, chat.generation, id).catch(() => false)
+    if (this.actions.get(id) !== chat) return
+    if (!ok || !chat.target || !connected(chat.serverID)) {
+      this.reply(id)
+      return
+    }
+    if (tool === 'open_terminal') {
+      this.reply(id, 'opened')
+      return
+    }
+    this.reviews.push({ id, chat, tab: chat.tab, command: String(input.command) })
+    this.selected = chat
+    openApp('assistant')
+  }
+
+  review(id: string, approved: boolean) {
+    const review = this.reviews[0]
+    if (!review || review.id !== id) return
+    const { chat, tab } = review
+    const valid =
+      approved &&
+      this.actions.get(id) === chat &&
+      chat.tab === tab &&
+      chat.busy &&
+      connected(chat.serverID)
+    this.reply(id, valid ? chat.target?.session : '')
+  }
+
   stop(chat: Thread) {
+    for (const [id, owner] of this.actions) if (owner === chat) this.reply(id)
     chat.generation++
     chat.stop()
     const id = chat.session
@@ -121,6 +226,18 @@ export class Chats {
 
   receive(event: AssistantEvent) {
     const chat = this.threads.find((x) => x.session === event.session)
+    if (event.kind === 'resolved' && event.id) {
+      this.clear(event.id)
+      return
+    }
+    if (event.kind === 'request') {
+      if (chat) void this.request(chat, event)
+      else if (event.id) this.reply(event.id)
+      return
+    }
+    if (chat && ['done', 'exit', 'error'].includes(event.kind)) {
+      for (const [id, owner] of this.actions) if (owner === chat) this.reply(id)
+    }
     if (chat)
       chat.apply(event.failed && !event.text ? { ...event, text: t.assistant.failed } : event)
   }

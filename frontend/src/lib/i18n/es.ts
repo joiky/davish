@@ -4034,6 +4034,15 @@ const es = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: 'Abrir terminal',
+    opened: 'La terminal de Davish está abierta. El chat está vinculado a su barra lateral.',
+    linkFailed:
+      'No se pudo enlazar la terminal. Comprueba la conexión y las sesiones SSH disponibles.',
+    review: '¿Ejecutar este diagnóstico?',
+    effect:
+      'Comprueba que el intérprete esté esperando una orden. Se ejecutará en esta pestaña y enviará el resultado al proveedor seleccionado. Retomar el control corta el acceso de la IA, pero la orden puede seguir en ejecución.',
+    approve: 'Ejecutar una vez',
+    takeOver: 'Tomar el control',
     target: 'Servidor de destino',
     serverOnly: 'Solo servidor',
     linked: 'Chat global sincronizado',

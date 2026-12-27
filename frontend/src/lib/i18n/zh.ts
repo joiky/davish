@@ -3806,6 +3806,14 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    openTerminal: '打开终端',
+    opened: '已打开 Davish 终端，对话已同步到右侧栏。',
+    linkFailed: '无法绑定远程终端，请检查连接和可用的 SSH 会话数。',
+    review: '允许执行这条诊断命令吗？',
+    effect:
+      '请确认该标签页停在空闲的 Shell 提示符。命令将在此标签页运行，输出会发送给所选提供商。接管会停止 AI 访问，已发出的命令可能仍在运行。',
+    approve: '仅运行一次',
+    takeOver: '手动接管',
     target: '目标服务器',
     serverOnly: '仅服务器',
     linked: '已同步全局对话',
