@@ -1,5 +1,6 @@
+import { Terminal } from '@xterm/xterm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { keepGridStyle, observeTerminalSize, ptyResizer } from './resize'
+import { fitText, keepGridStyle, observeTerminalSize, ptyResizer } from './resize'
 
 describe('xterm grid stylesheet', () => {
   class Style {
@@ -137,4 +138,26 @@ describe('PTY resize', () => {
       [91, 25],
     ])
   })
+})
+
+it('reflows live text on sidebar toggles and appends after the last wide cell', async () => {
+  const term = new Terminal({ cols: 16, rows: 6, reflowCursorLine: true })
+  const write = (text: string) => new Promise<void>((resolve) => term.write(text, resolve))
+  const fit = (cols: number) => fitText(term, { fit: () => term.resize(cols, 6) })
+  const line = (n: number) => term.buffer.active.getLine(n)?.translateToString(true)
+  try {
+    await write('first\r\n12345678终端')
+    fit(8)
+    expect(line(1)).toBe('12345678')
+    expect(line(2)).toBe('终端')
+    await write('!')
+    fit(16)
+    expect(line(0)).toBe('first')
+    expect(line(1)).toBe('12345678终端!')
+    expect(term.buffer.active.cursorX).toBe(13)
+    await write('OK')
+    expect(line(1)).toBe('12345678终端!OK')
+  } finally {
+    term.dispose()
+  }
 })

@@ -1,3 +1,5 @@
+import type { Terminal } from '@xterm/xterm'
+
 // xterm 6 rewrites the same rule for every grid size. In WebKit replacing
 // that stylesheet invalidates styles across the desktop, even when the CSS
 // is identical. Guard only this renderer's style node, never the prototype.
@@ -60,4 +62,30 @@ export function ptyResizer(send: (cols: number, rows: number) => Promise<void>) 
     void send(cols, rows).then(done, done)
   }
   return resize
+}
+
+// xterm 6 reflows the cursor line vertically but retains the old column.
+// For a cursor following output, keep it at the new end (in cells, not
+// string length) so the next write cannot overwrite the reflowed text.
+export function fitText(term: Terminal | undefined, fit: { fit(): void } | undefined) {
+  if (!term || !fit) return
+  type Grid = {
+    x: number
+    y: number
+    ybase: number
+    lines: { get(index: number): { isWrapped: boolean; getTrimmedLength(): number } | undefined }
+  }
+  const grid = (term as unknown as { _core?: { buffer?: Grid } })._core?.buffer
+  const end = () => grid?.lines?.get(grid.ybase + grid.y)?.getTrimmedLength?.()
+  const cols = term.cols
+  const atEnd =
+    term.buffer.active.type === 'normal' &&
+    grid &&
+    grid.x === end() &&
+    !grid.lines.get(grid.ybase + grid.y + 1)?.isWrapped
+  fit.fit()
+  if (atEnd && grid && term.cols !== cols) {
+    const column = end()
+    if (column !== undefined && column <= term.cols) grid.x = column
+  }
 }

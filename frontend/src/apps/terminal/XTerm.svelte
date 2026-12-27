@@ -18,7 +18,7 @@
   import { shellKeys } from './keyGate'
   import { macKeyHandler } from './macInput'
   import { separatorMask, splitSeparators } from './powerline'
-  import { keepGridStyle, observeTerminalSize } from './resize'
+  import { fitText, keepGridStyle, observeTerminalSize } from './resize'
   import { DAVISH_ANSI, schemeFor, schemeTheme } from './schemes'
 
   interface Props {
@@ -301,6 +301,7 @@
   $effect(() => {
     if (!host) return
     const t = new Terminal({
+      reflowCursorLine: true,
       allowTransparency: true,
       // A steady bar by default, as in macOS Terminal; the same shape whether
       // the terminal has focus or not. Settings can change both.
@@ -355,7 +356,7 @@
     const symbols = document.fonts.load("12px 'Symbols Nerd Font Mono'", '\uf07b').catch(() => [])
     void Promise.all([document.fonts.ready, symbols]).then(() => {
       if (term !== t) return
-      f.fit()
+      fitText(t, f)
       fitCursor(t)
       ready = true
       onready(t)
@@ -428,7 +429,7 @@
     if (!term || term.options.fontFamily === family) return
     term.options.fontFamily = family
     if (!untrack(() => active)) return
-    fit?.fit()
+    fitText(term, fit)
     fitCursor(term)
   })
 
@@ -437,7 +438,7 @@
     if (!term || term.options.fontSize === size) return
     term.options.fontSize = size
     if (!untrack(() => active)) return
-    fit?.fit()
+    fitText(term, fit)
     fitCursor(term)
   })
 
@@ -445,9 +446,9 @@
     // Fitting before the fonts load fixes xterm's grid to fallback metrics
     // until its next actual resize. Let the initial fit above run first.
     if (ready && active && host && term && !ctx.resizing) {
-      fit?.fit()
+      fitText(term, fit)
       fitCursor(term)
-      return observeTerminalSize(host, () => fit?.fit())
+      return observeTerminalSize(host, () => fitText(term, fit))
     }
   })
 
