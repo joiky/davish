@@ -3939,6 +3939,13 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: 'Exécution sur cet ordinateur dans votre dossier personnel.',
+    shareEffect: 'Le résultat sera envoyé au fournisseur choisi.',
+    directEffect:
+      'Seul Davish affiche le résultat. Cette demande ne passe pas par le fournisseur d’IA.',
+    idle: 'Confirmez uniquement si le shell de cet onglet attend une commande.',
+    declined: 'Commande refusée ou impossible à exécuter.',
+    localExample: 'Afficher le nom de cet ordinateur',
     openedApp: 'Ouvert dans Davish',
     unavailable: 'Cette action est indisponible pour ce serveur ou cette fenêtre.',
     startEffect:

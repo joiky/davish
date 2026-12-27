@@ -4071,6 +4071,12 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: '이 컴퓨터의 홈 폴더에서 실행합니다.',
+    shareEffect: '출력이 선택한 제공자에게 전송됩니다.',
+    directEffect: '출력은 Davish에만 표시됩니다. 이 요청은 AI 제공자에게 전송되지 않습니다.',
+    idle: '이 탭의 셸이 명령을 기다릴 때만 확인하세요.',
+    declined: '명령이 거부되었거나 실행할 수 없습니다.',
+    localExample: '이 컴퓨터의 호스트 이름 확인',
     openedApp: 'Davish에서 열었습니다',
     unavailable: '선택한 서버 또는 창에서 이 작업을 사용할 수 없습니다.',
     startEffect:

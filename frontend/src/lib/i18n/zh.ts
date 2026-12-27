@@ -3806,6 +3806,12 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: '将在这台电脑的用户主目录运行。',
+    shareEffect: '输出会发送给所选提供商。',
+    directEffect: '本次直接执行，结果仅在 Davish 中显示，不发送给模型。',
+    idle: '请确认该终端标签页停在空闲的 Shell 提示符。',
+    declined: '已拒绝或无法执行命令。',
+    localExample: '查看本机主机名',
     openedApp: '已在 Davish 中打开',
     unavailable: '所选服务器或窗口当前不支持此操作。',
     startEffect: '将在所选服务器启动指定的服务或容器，可能会开放它监听的端口。',

@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Duyệt lệnh chẩn đoán cục bộ trong cuộc trò chuyện. Các yêu cầu trực tiếp như “local run hostname” và “run pwd” chỉ hiển thị kết quả trong Davish.
 - Trợ lý có thể tìm và mở ứng dụng Davish, chọn tài nguyên và gọi thao tác có sẵn. Bạn phải xem lệnh và tác động trước khi khởi động, dừng hay khởi động lại một dịch vụ hoặc container cụ thể.
 - Chạy song song các tác vụ AI độc lập trên nhiều thẻ SSH của cùng hoặc khác máy chủ. Xem phản hồi, chuyển thẻ hoặc dừng từng tác vụ từ Dock.
 - Yêu cầu trợ lý trên Dock mở thẻ SSH đồng bộ, duyệt từng lệnh chẩn đoán, xem kết quả ở cả hai nơi và tiếp quản khi cần.

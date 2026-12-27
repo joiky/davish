@@ -7,6 +7,7 @@ export type Part =
   | { kind: 'text'; text: string }
   | {
       kind: 'tool'
+      direct?: boolean
       id: string
       tool: string
       input: Record<string, unknown>
@@ -91,6 +92,7 @@ export class Conversation {
       case 'tool':
         last?.parts.push({
           kind: 'tool',
+          ...(e.direct ? { direct: true } : {}),
           id: e.id ?? '',
           tool: e.tool ?? '',
           input: e.input ?? {},

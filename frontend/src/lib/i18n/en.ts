@@ -3956,6 +3956,12 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: 'Runs on this computer in your home folder.',
+    shareEffect: 'The output will go to the selected provider.',
+    directEffect: 'Only Davish will display the output. This request skips the AI provider.',
+    idle: 'Confirm only at an idle shell prompt in this tab.',
+    declined: 'The command was declined or could not run.',
+    localExample: 'Check this computer’s hostname',
     openedApp: 'Opened in Davish',
     unavailable: 'This action is unavailable for the selected server or window.',
     startEffect:

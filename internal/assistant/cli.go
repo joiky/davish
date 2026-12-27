@@ -1,7 +1,6 @@
-// Package assistant runs the user's own Claude Code CLI as the Assistant
-// app's agent (ADR 0049): no API key, no provider of Davish's own. The agent
-// gets no built-in tool, only Davish's read-only MCP tools for the one
-// server of the conversation, through a token the app grants.
+// Package assistant runs the user's local AI CLIs. Managed conversations
+// use scoped Davish tools with a separate review for each local or remote
+// diagnostic and service change.
 package assistant
 
 import (
@@ -21,7 +20,7 @@ import (
 var ErrNotFound = errors.New("assistant: Claude Code is not installed")
 
 // ErrUnsupported means the program found lacks a switch Davish needs to
-// keep the agent read-only; Davish refuses to run it rather than run it
+// limit the agent to Davish tools; Davish refuses to run it rather than run it
 // with fewer limits.
 var ErrUnsupported = errors.New("assistant: this Claude Code is too old")
 

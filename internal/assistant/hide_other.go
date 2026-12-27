@@ -6,3 +6,5 @@ import "os/exec"
 
 // hide does nothing outside Windows, where no console window opens.
 func hide(*exec.Cmd) {}
+
+func systemDirs() []string { return []string{"/bin", "/usr/bin"} }

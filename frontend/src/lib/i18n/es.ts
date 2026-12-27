@@ -4034,6 +4034,13 @@ const es = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: 'Se ejecutará en este equipo en tu carpeta personal.',
+    shareEffect: 'El resultado se enviará al proveedor seleccionado.',
+    directEffect:
+      'Solo Davish mostrará el resultado. Esta solicitud no se envía al proveedor de IA.',
+    idle: 'Confirma solo si la terminal de esta pestaña espera una orden.',
+    declined: 'La orden se rechazó o no pudo ejecutarse.',
+    localExample: 'Ver nombre de este equipo',
     openedApp: 'Abierto en Davish',
     unavailable: 'Esta acción no está disponible para el servidor o la ventana seleccionados.',
     startEffect:

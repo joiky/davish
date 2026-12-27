@@ -4030,6 +4030,12 @@ const pt = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: 'Será executado neste computador na sua pasta pessoal.',
+    shareEffect: 'A saída será enviada ao provedor selecionado.',
+    directEffect: 'Só o Davish exibirá a saída. O pedido não vai para o provedor de IA.',
+    idle: 'Confirme apenas se o shell desta aba estiver aguardando um comando.',
+    declined: 'Comando recusado ou não executado.',
+    localExample: 'Ver nome deste computador',
     openedApp: 'Aberto no Davish',
     unavailable: 'Esta ação não está disponível para o servidor ou janela selecionados.',
     startEffect:

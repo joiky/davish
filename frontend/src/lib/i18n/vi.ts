@@ -3923,6 +3923,12 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: 'Chạy trên máy này trong thư mục nhà của bạn.',
+    shareEffect: 'Kết quả được gửi cho nhà cung cấp đã chọn.',
+    directEffect: 'Chỉ Davish hiển thị kết quả. Yêu cầu này không qua nhà cung cấp AI.',
+    idle: 'Chỉ xác nhận khi shell trong thẻ này đang chờ lệnh.',
+    declined: 'Lệnh bị từ chối hoặc không chạy được.',
+    localExample: 'Xem tên máy cục bộ',
     openedApp: 'Đã mở trong Davish',
     unavailable: 'Thao tác này không khả dụng cho máy chủ hoặc cửa sổ đã chọn.',
     startEffect:

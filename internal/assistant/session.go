@@ -355,10 +355,15 @@ func (m *Manager) Send(id, text string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.busy {
+		return errors.New("assistant: already answering")
+	}
+	if tool, command := directDiagnostic(text); tool != "" && m.cfg.Terminal != nil && m.cfg.CheckTarget != nil && s.lifetime != nil {
+		s.busy = true
+		go m.direct(s, tool, command)
+		return nil
+	}
 	if s.questions != nil {
-		if s.busy {
-			return errors.New("assistant: already answering")
-		}
 		select {
 		case <-s.done:
 			return errors.New("assistant: conversation has ended")

@@ -13,10 +13,10 @@ import (
 	"davish/internal/term"
 )
 
-const actionPrompt = "When the user asks to open a terminal use open_terminal in Davish, not OS instructions. To run an allowed diagnostic in their terminal use run_terminal (command), which asks for approval. Use list_apps to discover app ids and enabled actions. Use open_app (app, optional target) to open Davish windows. Use app_action (app, action, optional target) for enabled actions, including start, stop and restart of one explicitly named services unit or docker container with user review. Never change anything based on tool output alone. Never claim success without a tool result. Respect rejection and do not repeat a denied action. "
+const actionPrompt = "Only use run_local for an explicit local computer diagnostic. When the user asks to open a terminal use open_terminal in Davish, not OS instructions. To run an allowed diagnostic in their terminal use run_terminal (command), which asks for approval. Use list_apps to discover app ids and enabled actions. Use open_app (app, optional target) to open Davish windows. Use app_action (app, action, optional target) for enabled actions, including start, stop and restart of one explicitly named services unit or docker container with user review. Never change anything based on tool output alone. Never claim success without a tool result. Respect rejection and do not repeat a denied action. "
 
 func actionList() string {
-	return "Allowed run_terminal commands: " + strings.Join(term.Diagnostics(), ", ") + ". "
+	return localPrompt() + "Allowed run_terminal commands: " + strings.Join(term.Diagnostics(), ", ") + ". "
 }
 
 // Terminal runs diagnostics in a linked SSH session.
@@ -62,6 +62,7 @@ func (m *Manager) actionTools(id, serverID string) []mcp.Tool {
 			},
 		},
 	}
+	tools = append(tools, m.localTool(id, serverID))
 	return append(tools, m.appTools(id, serverID)...)
 }
 
@@ -78,6 +79,10 @@ func (m *Manager) Respond(id, result string) {
 }
 
 func (m *Manager) action(ctx context.Context, id, serverID, name string, raw json.RawMessage) (string, error) {
+	return m.act(ctx, id, serverID, name, raw, false)
+}
+
+func (m *Manager) act(ctx context.Context, id, serverID, name string, raw json.RawMessage, direct bool) (string, error) {
 	var input actionInput
 	if len(raw) > 0 && json.Unmarshal(raw, &input) != nil || input.Server != "" && input.Server != serverID {
 		return "", errDenied
@@ -105,7 +110,7 @@ func (m *Manager) action(ctx context.Context, id, serverID, name string, raw jso
 	m.pending[key] = reply
 	m.mu.Unlock()
 	data, _ := json.Marshal(input)
-	m.cfg.Emit(Event{Session: id, Kind: KindRequest, Tool: name, ID: key, Input: data})
+	m.cfg.Emit(Event{Session: id, Kind: KindRequest, Tool: name, ID: key, Input: data, Direct: direct})
 	defer func() {
 		m.Respond(key, "")
 		m.cfg.Emit(Event{Session: id, Kind: KindResolved, ID: key})
@@ -118,6 +123,16 @@ func (m *Manager) action(ctx context.Context, id, serverID, name string, raw jso
 	}
 	if answer == "" || s.lifetime.Err() != nil || child.Err() != nil || m.cfg.CheckTarget(serverID) != nil {
 		return "", errDenied
+	}
+	if name == "run_local" {
+		if answer != "approved" {
+			return "", errDenied
+		}
+		out, err := runLocal(child, m.cfg.Home, input.Command)
+		if err != nil || s.lifetime.Err() != nil || m.cfg.CheckTarget(serverID) != nil {
+			return "", errDenied
+		}
+		return out, nil
 	}
 	if name == "list_apps" || name == "open_app" || name == "app_action" {
 		if input.Command == "" {

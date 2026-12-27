@@ -282,6 +282,7 @@ export const onOllamaChat = (h: (p: OllamaChatEvent) => void) => on(Events.Ollam
 
 /** One thing the Assistant's agent did (internal/assistant/stream.go). */
 export interface AssistantEvent {
+  direct?: boolean
   session: string
   kind:
     'request' | 'resolved' | 'ready' | 'text' | 'tool' | 'toolResult' | 'done' | 'error' | 'exit'

@@ -4062,6 +4062,12 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    localEffect: 'Wird auf diesem Computer in deinem Benutzerordner ausgeführt.',
+    shareEffect: 'Die Ausgabe geht an den gewählten Anbieter.',
+    directEffect: 'Nur Davish zeigt die Ausgabe an. Diese Anfrage geht nicht an den KI-Anbieter.',
+    idle: 'Nur bei freier Eingabeaufforderung in diesem Tab bestätigen.',
+    declined: 'Befehl abgelehnt oder nicht ausführbar.',
+    localExample: 'Lokalen Hostnamen anzeigen',
     openedApp: 'In Davish geöffnet',
     unavailable: 'Diese Aktion ist für den Server oder das Fenster nicht verfügbar.',
     startEffect:

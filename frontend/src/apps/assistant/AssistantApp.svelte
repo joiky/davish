@@ -128,7 +128,11 @@
   }
 
   const toolLabel = (p: Extract<Part, { kind: 'tool' }>) =>
-    (a.tools as Record<string, string>)[p.tool] ?? a.toolOther(p.tool)
+    p.tool === 'run_local'
+      ? t.terminal.localTab
+      : p.tool === 'run_terminal'
+        ? t.apps.terminal
+        : ((a.tools as Record<string, string>)[p.tool] ?? a.toolOther(p.tool))
 
   /** The arguments worth showing beside a tool: not the server, which is this one. */
   const toolArgs = (input: Record<string, unknown>) =>
@@ -145,8 +149,8 @@
     {#key review.id}
       <Dialog open title={review.title} onclose={() => chats.review(review.id, false)}>
         <strong
-          >{host?.name} · {host?.user}@{host?.host}:{host?.port}{#if review.kind === 'terminal'}
-            · {t.apps.terminal} #{target?.tabId} · {target?.label}{/if}</strong
+          >{#if review.kind === 'local'}{t.terminal.localTab}{:else}{host?.name} · {host?.user}@{host?.host}:{host?.port}{#if review.kind === 'terminal'}
+              · {t.apps.terminal} #{target?.tabId} · {target?.label}{/if}{/if}</strong
         >
         <p>{review.effect}</p>
         <pre class="review-command selectable">{review.command}</pre>
@@ -379,6 +383,11 @@
           {#if connected}
             <div class="suggestions">
               <button class="chip" onclick={() => ask(a.openTerminal)}>{a.openTerminal}</button>
+              {#if hasRuntime}
+                <button class="chip" onclick={() => ask('local run hostname')}
+                  >{a.localExample}</button
+                >
+              {/if}
               {#each a.suggestions as s (s)}
                 <button class="chip" onclick={() => void ask(s)}>{s}</button>
               {/each}
@@ -393,7 +402,7 @@
           <div class="turn assistant">
             {#each turn.parts as p, j (j)}
               {#if p.kind === 'tool'}
-                <details class="step" class:failed={p.failed}>
+                <details class="step" open={p.direct} class:failed={p.failed}>
                   <summary>
                     <span class="dot" class:busy={!p.done}></span>
                     <span class="what">{toolLabel(p)}</span>
@@ -418,7 +427,7 @@
             {:else if turn.stopped}
               <p class="muted">{a.stopped}</p>
             {/if}
-            {#if !turn.busy && turn.parts.some((p) => p.kind === 'tool')}
+            {#if !turn.busy && turn.parts.some((p) => p.kind === 'tool' && p.tool !== 'run_local')}
               <button
                 class="plain"
                 onclick={() => {

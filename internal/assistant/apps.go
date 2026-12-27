@@ -64,9 +64,13 @@ var actionID = regexp.MustCompile(`^[a-z][a-zA-Z0-9]{0,40}$`)
 // Executing that same line pins the runtime even if the app selection changes.
 func (m *Manager) prepare(ctx context.Context, name string, in *actionInput) error {
 	switch name {
-	case "open_terminal", "list_apps", "run_terminal":
+	case "open_terminal", "list_apps", "run_terminal", "run_local":
 		if in.App != "" || in.Target != "" || in.Action != "" {
 			return errDenied
+		}
+		if name == "run_local" {
+			_, err := localProgram(in.Command)
+			return err
 		}
 		if name == "run_terminal" {
 			if term.DiagnosticLine(in.Command) == "" {

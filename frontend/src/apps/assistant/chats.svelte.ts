@@ -53,7 +53,7 @@ interface Review {
   chat: Thread
   tab: string
   command: string
-  kind: 'terminal' | 'change'
+  kind: 'terminal' | 'change' | 'local'
   title: string
   effect: string
 }
@@ -276,6 +276,23 @@ export class Chats {
     const app = typeof input.app === 'string' ? input.app : ''
     const target = typeof input.target === 'string' ? input.target : ''
     const action = typeof input.action === 'string' ? input.action : ''
+    if (tool === 'run_local' && typeof input.command === 'string' && input.command) {
+      this.reviews.push({
+        id,
+        chat,
+        tab: chat.tab,
+        kind: 'local',
+        command: input.command,
+        title: t.assistant.review,
+        effect:
+          t.assistant.localEffect +
+          ' ' +
+          (event.direct ? t.assistant.directEffect : t.assistant.shareEffect),
+      })
+      this.selected = chat
+      openApp('assistant')
+      return
+    }
     if (tool === 'list_apps') {
       this.reply(id, JSON.stringify(listApps(chat.serverID)))
       return
@@ -338,7 +355,7 @@ export class Chats {
       command: String(input.command),
       kind: 'terminal',
       title: t.assistant.review,
-      effect: t.assistant.effect,
+      effect: event.direct ? t.assistant.idle + ' ' + t.assistant.directEffect : t.assistant.effect,
     })
     this.selected = chat
     openApp('assistant')
@@ -354,7 +371,7 @@ export class Chats {
       chat.tab === tab &&
       chat.busy &&
       connected(chat.serverID)
-    this.reply(id, valid ? (review.kind === 'change' ? 'approved' : chat.target?.session) : '')
+    this.reply(id, valid ? (review.kind !== 'terminal' ? 'approved' : chat.target?.session) : '')
   }
 
   stop(chat: Thread) {
@@ -384,7 +401,11 @@ export class Chats {
       for (const [id, owner] of this.actions) if (owner === chat) this.reply(id)
     }
     if (chat)
-      chat.apply(event.failed && !event.text ? { ...event, text: t.assistant.failed } : event)
+      chat.apply(
+        event.failed && !event.text
+          ? { ...event, text: event.direct ? t.assistant.declined : t.assistant.failed }
+          : event,
+      )
   }
 }
 

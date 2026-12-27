@@ -82,3 +82,31 @@ describe('scoped desktop actions', () => {
     expect(hub.reviews).toHaveLength(0)
   })
 })
+
+it('keeps local diagnostics out of the remote tab and distinguishes direct output', async () => {
+  const respond = vi.fn(async () => {})
+  const link = vi.fn(async () => false)
+  const hub = new Chats(
+    { ...backend, start: async () => 'local', send: async () => {}, respond },
+    link,
+  )
+  const c = hub.create(serverID, '', true, 'codex')
+  await hub.ask(c, 'local run hostname')
+  const request = {
+    kind: 'request' as const,
+    id: 'x',
+    session: 'local',
+    tool: 'run_local',
+    input: { server: serverID, command: 'hostname' },
+  }
+  hub.receive({ ...request, direct: true })
+  expect(hub.reviews[0]?.kind).toBe('local')
+  const plain = hub.reviews[0]?.effect
+  hub.review('x', true)
+  expect(respond).toHaveBeenCalledWith('x', 'approved')
+  hub.receive({ ...request, id: 'y' })
+  expect(hub.reviews[0]?.effect).not.toBe(plain)
+  hub.review('y', false)
+  expect(respond).toHaveBeenLastCalledWith('y', '')
+  expect(link).not.toHaveBeenCalled()
+})

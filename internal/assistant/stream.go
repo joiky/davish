@@ -30,6 +30,7 @@ const maxResultText = 8 << 10
 // Event is one thing for the window to draw, sent as events.AssistantEvent.
 type Event struct {
 	Session string          `json:"session"`
+	Direct  bool            `json:"direct,omitempty"`
 	Kind    string          `json:"kind"`
 	Text    string          `json:"text,omitempty"`
 	Tool    string          `json:"tool,omitempty"`
