@@ -43,7 +43,7 @@ func TestAgyCLI(t *testing.T) {
 	f := newFixture(t, Agy)
 	f.m.cfg.LookPath = func(string) (string, error) { return f.exe, nil }
 	info := f.m.Probe(t.Context(), Agy, "")
-	if info.Problem != "" || info.Version != "agy 1.6.4" || !strings.HasSuffix(info.Login, " login") {
+	if info.Problem != "" || info.Version != "agy 1.6.4" {
 		t.Fatal(info.Problem)
 	}
 	answer, err := f.m.complete(t.Context(), Agy, info.Path, f.dir, "hello\n/command")

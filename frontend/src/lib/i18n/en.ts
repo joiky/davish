@@ -4046,9 +4046,7 @@ const en = {
       'Questions and tool results, including logs, are shared with the selected provider and may count against your plan. The CLI may keep its own history.',
     noticeOk: 'Got it',
     choose: 'Choose an AI provider',
-    signIn: 'Sign in locally',
-    localLogin:
-      'Sign in with the official CLI on this computer. Press Enter in the local tab, then return here and check again.',
+    signedOut: 'CLI sign-in could not be verified.',
     failed: 'Check the local CLI and your login.',
     setup: 'Install or update the selected CLI, then check again.',
     pathLabel: 'Path to claude',

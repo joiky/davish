@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Hiển thị lỗi đăng nhập CLI ngay trong cuộc trò chuyện và bỏ nút đăng nhập cục bộ.
 - Đọc danh sách mô hình và tùy chọn từ CLI Codex, Claude Code và agy trong cả hai cửa sổ trò chuyện.
 - Đồng bộ mô hình, mức suy luận và tùy chọn nhà cung cấp giữa Dock và trò chuyện trong Terminal, kể cả phiên CLI mới.
 - Mở Codex, Claude Code hoặc agy với công cụ cục bộ trong thẻ Terminal riêng và kết nối MCP davish_link tạm thời. Không ghi mã cấp quyền vào tệp cấu hình.

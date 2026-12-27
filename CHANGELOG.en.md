@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Show CLI sign-in failures directly in chat and remove the local sign-in button.
 - Query installed Codex, Claude Code and agy CLIs for model choices and supported options in both chat views.
 - Share model, reasoning and provider options between Dock and terminal chats, including new local CLI sessions.
 - Open Codex, Claude Code or agy with native local tools in a dedicated terminal tab and a temporary davish_link MCP connection. Session grants stay out of config files.

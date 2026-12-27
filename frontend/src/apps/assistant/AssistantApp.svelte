@@ -15,7 +15,7 @@
   import Dialog from '../../lib/ui/Dialog.svelte'
   import Empty from '../../lib/ui/Empty.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
-  import { openLocalLogin, openTerminalAt } from '../../lib/wm/intents.svelte'
+  import { openTerminalAt } from '../../lib/wm/intents.svelte'
   import TitleBar from '../../lib/wm/TitleBar.svelte'
   import MarkdownView from '../files/MarkdownView.svelte'
   import type { AppProps } from '../types'
@@ -348,13 +348,6 @@
           <Icon name="terminal" size={13} />{a.localTools}
         </button>
       {/if}
-      {#if info?.login && !info.problem && !chat.native}
-        <button
-          class="plain"
-          title={info.login}
-          onclick={() => openLocalLogin(servers.activeId, info?.login ?? '')}>{a.signIn}</button
-        >
-      {/if}
     </div>
   {/if}
   {#if !provider}
@@ -367,24 +360,17 @@
           <Icon name="chevronRight" size={14} />
         </button>
       {/each}
-      <p>{a.localLogin}</p>
     </div>
   {:else if info === null}
     <Empty icon="zap" title={a.looking} />
   {:else if info.problem}
     <div class="setup">
-      <Empty
-        icon="warning"
-        title={info.problem === 'signedOut' ? a.signIn : a.failed}
-        hint={info.problem === 'signedOut' ? a.localLogin : a.setup}
-      />
-      {#if info.login}
-        <code>{info.login}</code>
-        <button class="btn" onclick={() => openLocalLogin(servers.activeId, info?.login ?? '')}
-          >{a.signIn}</button
-        >
+      {#if info.problem === 'signedOut'}
+        <p class="error" role="alert">{providers[provider]} · {a.signedOut}</p>
+      {:else}
+        <Empty icon="warning" title={a.failed} hint={a.setup} />
       {/if}
-      {#if provider === 'claude'}
+      {#if provider === 'claude' && info.problem !== 'signedOut'}
         <label class="path">
           <span>{a.pathLabel}</span>
           <input
@@ -569,9 +555,6 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .provider .plain {
-    margin: 0;
-  }
   .choose {
     display: grid;
     gap: 10px;
@@ -583,13 +566,6 @@
   .choose strong {
     font-size: var(--text-lg);
     margin-bottom: 6px;
-  }
-  .choose p,
-  .setup code {
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
-    overflow-wrap: anywhere;
-    max-width: 100%;
   }
   .choose button {
     display: flex;

@@ -4154,9 +4154,7 @@ const fr = {
       'Le fournisseur choisi reçoit les questions et les résultats, y compris les journaux. Votre forfait peut être décompté et la CLI peut conserver un historique.',
     noticeOk: 'Compris',
     choose: 'Choisir un fournisseur IA',
-    signIn: 'Connexion locale',
-    localLogin:
-      'Utilisez la CLI officielle sur cet ordinateur. Appuyez sur Entrée dans l’onglet local puis revenez vérifier la connexion.',
+    signedOut: 'Impossible de vérifier la connexion à la CLI.',
     failed: 'Vérifiez la CLI locale et votre connexion.',
     setup: 'Installez ou mettez à jour la CLI choisie, puis réessayez.',
     pathLabel: 'Chemin de claude',

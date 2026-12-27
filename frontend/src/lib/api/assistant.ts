@@ -15,7 +15,6 @@ export const providers = {
 export type Provider = keyof typeof providers
 export interface AssistantInfo {
   path: string
-  login?: string
   version: string
   /** '' when it can run; otherwise why not. */
   problem: '' | 'notFound' | 'unsupported' | 'broken' | 'signedOut'

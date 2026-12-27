@@ -4125,9 +4125,7 @@ const es = {
       'El proveedor elegido recibe las preguntas y resultados, incluidos los registros. El uso puede contar para tu plan. La CLI puede conservar su historial.',
     noticeOk: 'Entendido',
     choose: 'Elige un proveedor de IA',
-    signIn: 'Iniciar sesión localmente',
-    localLogin:
-      'Usa la CLI oficial en este equipo. Pulsa Intro en la pestaña local y vuelve para comprobar la conexión.',
+    signedOut: 'No se pudo verificar la sesión de la CLI.',
     failed: 'Comprueba la CLI local y tu sesión.',
     setup: 'Instala o actualiza la CLI elegida y vuelve a comprobar.',
     pathLabel: 'Ruta de claude',

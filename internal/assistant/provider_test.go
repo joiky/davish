@@ -118,8 +118,8 @@ func TestInstalledProviderProbe(t *testing.T) {
 		if info.Problem != "" && info.Problem != "signedOut" {
 			t.Errorf("%s: %s", provider, info.Problem)
 		}
-		if info.Login == "" || info.Version == "" {
-			t.Errorf("%s: missing login command or version", provider)
+		if info.Version == "" {
+			t.Errorf("%s: missing version", provider)
 		}
 	}
 }

@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"davish/internal/mcp"
-	"davish/internal/shellx"
 )
 
 // The providers own sign-in. Davish never reads the credential stores or
@@ -98,8 +97,7 @@ func (m *Manager) Probe(ctx context.Context, provider, override string) Info {
 				return Info{Problem: "unsupported"}
 			}
 		}
-		// agy has no offline login-status command. Its own login stays
-		// available; a failed turn invites the user to check their account.
+		// agy reports authentication failures during a turn.
 		if provider == Codex {
 			if _, err = m.probe(ctx, info.Path, "login", "status"); err != nil {
 				info.Problem = "signedOut"
@@ -108,16 +106,6 @@ func (m *Manager) Probe(ctx context.Context, provider, override string) Info {
 	default:
 		return Info{Problem: "unsupported"}
 	}
-	// This line is only prefilled in a local terminal. Keep the program name
-	// fixed on Windows, where the login shell can be either cmd or PowerShell.
-	info.Login = provider
-	if runtime.GOOS != "windows" {
-		info.Login = shellx.Quote(info.Path)
-	}
-	if provider == Claude {
-		info.Login += " auth"
-	}
-	info.Login += " login"
 	return info
 }
 

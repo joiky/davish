@@ -4160,9 +4160,7 @@ const de = {
       'Fragen und Ergebnisse einschließlich Protokollen gehen an den Anbieter und können auf dein Kontingent angerechnet werden. Die CLI kann einen eigenen Verlauf speichern.',
     noticeOk: 'Verstanden',
     choose: 'KI-Anbieter wählen',
-    signIn: 'Lokal anmelden',
-    localLogin:
-      'Nutze die offizielle CLI auf diesem Computer. Drücke im lokalen Tab die Eingabetaste und prüfe danach hier die Anmeldung.',
+    signedOut: 'Die CLI-Anmeldung konnte nicht bestätigt werden.',
     failed: 'Prüfe die lokale CLI und deine Anmeldung.',
     setup: 'Installiere oder aktualisiere die gewählte CLI und prüfe erneut.',
     pathLabel: 'Pfad zu claude',

@@ -4120,9 +4120,7 @@ const pt = {
       'O provedor escolhido recebe as perguntas e os resultados, incluindo logs. O uso pode contar para seu plano e a CLI pode guardar um histórico próprio.',
     noticeOk: 'Entendi',
     choose: 'Escolha um provedor de IA',
-    signIn: 'Entrar localmente',
-    localLogin:
-      'Use a CLI oficial neste computador. Pressione Enter na aba local e volte para verificar o login.',
+    signedOut: 'Não foi possível verificar o login na CLI.',
     failed: 'Verifique a CLI local e seu login.',
     setup: 'Instale ou atualize a CLI escolhida e verifique novamente.',
     pathLabel: 'Caminho do claude',

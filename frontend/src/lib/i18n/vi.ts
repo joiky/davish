@@ -4012,9 +4012,7 @@ const vi = {
       'Câu hỏi và kết quả công cụ, kể cả nhật ký, được gửi cho nhà cung cấp đã chọn và có thể tính vào gói của bạn. CLI có thể lưu lịch sử riêng.',
     noticeOk: 'Đã hiểu',
     choose: 'Chọn nhà cung cấp AI',
-    signIn: 'Đăng nhập trên máy',
-    localLogin:
-      'Đăng nhập bằng CLI chính thức trên máy này. Nhấn Enter trong tab cục bộ rồi quay lại kiểm tra.',
+    signedOut: 'Không thể xác minh đăng nhập CLI.',
     failed: 'Kiểm tra CLI và trạng thái đăng nhập.',
     setup: 'Cài hoặc cập nhật CLI đã chọn rồi kiểm tra lại.',
     pathLabel: 'Đường dẫn tới claude',

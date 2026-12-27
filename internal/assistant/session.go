@@ -99,10 +99,9 @@ type Config struct {
 
 // Info is what the Assistant window shows before a conversation.
 type Info struct {
-	Login   string `json:"login,omitempty"`
 	Path    string `json:"path"`
 	Version string `json:"version"`
-	// Problem is "", "notFound", "unsupported" or "broken".
+	// Problem is "", "notFound", "unsupported", "signedOut" or "broken".
 	Problem string `json:"problem"`
 	Detail  string `json:"detail,omitempty"`
 }

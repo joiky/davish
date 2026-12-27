@@ -110,11 +110,6 @@ export interface TerminalRequest {
 /** Folders waiting for a terminal tab; the Terminal app takes them. */
 export const terminalRequests = new WindowRequests<TerminalRequest>()
 
-export function openLocalLogin(serverID: string, input: string) {
-  const win = focusTerminal(serverID)
-  if (win) terminalRequests.list.push({ serverID, input, local: true, windowId: win.id })
-}
-
 /**
  * Opens a terminal tab in dir, in serverID's Terminal window. input is
  * typed at the prompt but not run: commands needing root are prefilled
