@@ -22,8 +22,8 @@ import (
 	"davish/internal/mcp"
 )
 
-// tokenEnv is the bridge's variable, kept out of the agent's own
-// environment (Env) and set only for the MCP server it starts.
+// Each session gets a fresh environment grant. It never appears in a
+// command line, configuration file or external MCP allow list.
 const tokenEnv = mcp.TokenEnv
 
 // Prompt is appended to Claude Code's system prompt. A constant: nothing
@@ -84,6 +84,7 @@ type Config struct {
 	Grant       Granter
 	Tools       func(string) []mcp.Tool
 	Terminal    Terminal
+	Programs    Programs
 	Audit       Auditor
 	Run         ChangeRunner
 	Containers  ContainerPlanner
@@ -172,14 +173,15 @@ func (m *Manager) program(ctx context.Context, override string) (exe, version st
 
 // session is one running agent.
 type session struct {
-	id       string
-	serverID string
-	cmd      *exec.Cmd
-	stdin    io.WriteCloser
-	revoke   func()
-	config   string
-	done     chan struct{}
-	lifetime context.Context
+	id        string
+	serverID  string
+	cmd       *exec.Cmd
+	stdin     io.WriteCloser
+	revoke    func()
+	config    string
+	done      chan struct{}
+	lifetime  context.Context
+	nativePTY string
 
 	mu        sync.Mutex
 	asked     bool
@@ -226,13 +228,13 @@ func (m *Manager) Start(ctx context.Context, serverID, override string) (string,
 		return "", fmt.Errorf("assistant: %w", err)
 	}
 	config := filepath.Join(m.cfg.Dir, id+".mcp.json")
-	if err := writeConfig(config, m.cfg.Self, token); err != nil {
+	if err := writeConfig(config, m.cfg.Self, "davish", true); err != nil {
 		revoke()
 		return "", err
 	}
 	cmd := exec.Command(exe, Args(config)...) //nolint:gosec // the user's own Claude Code; constant switches, the question goes to stdin
 	cmd.Dir = work
-	cmd.Env = Env(m.cfg.Environ(), exe, m.cfg.Home)
+	cmd.Env = append(Env(m.cfg.Environ(), exe, m.cfg.Home), tokenEnv+"="+token)
 	hide(cmd)
 	stdin, err1 := cmd.StdinPipe()
 	stdout, err2 := cmd.StdoutPipe()
@@ -257,18 +259,16 @@ func (m *Manager) Start(ctx context.Context, serverID, override string) (string,
 	return id, nil
 }
 
-// writeConfig writes the MCP config that starts `Davish mcp` with the
-// granted token, readable by this user only.
-func writeConfig(path, self, token string) error {
-	b, err := json.Marshal(map[string]any{
-		"mcpServers": map[string]any{
-			"davish": map[string]any{
-				"command": self,
-				"args":    []string{"mcp"},
-				"env":     map[string]string{tokenEnv: token},
-			},
-		},
-	})
+// writeConfig names the session-only bridge. Claude supports environment
+// expansion. Antigravity inherits the environment of its embedded server.
+func writeConfig(path, self, name string, expand bool) error {
+	spec := map[string]any{"command": self, "args": []string{"mcp-granted"}}
+	if expand {
+		spec["env"] = map[string]string{tokenEnv: "${" + tokenEnv + "}"}
+	} else {
+		spec["timeoutSeconds"] = 135 // allow time for the two-minute review
+	}
+	b, err := json.Marshal(map[string]any{"mcpServers": map[string]any{name: spec}})
 	if err != nil {
 		return err
 	}
@@ -350,7 +350,7 @@ func (m *Manager) Send(id, text string) error {
 	m.mu.Lock()
 	s := m.sessions[id]
 	m.mu.Unlock()
-	if s == nil {
+	if s == nil || s.nativePTY != "" {
 		return errors.New("assistant: the conversation has ended")
 	}
 	s.mu.Lock()
@@ -398,6 +398,14 @@ func (m *Manager) Stop(id string) {
 		return
 	}
 	s.revoke() // no more tool calls, whatever the agent does next
+	if s.nativePTY != "" {
+		_ = m.cfg.Programs.Close(s.nativePTY)
+		select {
+		case <-s.done:
+		case <-time.After(stopWait):
+		}
+		return
+	}
 	if s.questions != nil {
 		<-s.done
 		return

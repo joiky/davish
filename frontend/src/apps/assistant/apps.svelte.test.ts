@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { terminalRequests } from '../../lib/wm/intents.svelte'
 import { wm } from '../../lib/wm/windowManager.svelte'
 import { appMenus } from '../../lib/shell/menus.svelte'
 import { servers } from '../../lib/stores/servers.svelte'
@@ -109,4 +110,107 @@ it('keeps local diagnostics out of the remote tab and distinguishes direct outpu
   hub.review('y', false)
   expect(respond).toHaveBeenLastCalledWith('y', '')
   expect(link).not.toHaveBeenCalled()
+})
+
+describe('interactive provider tabs', () => {
+  it('starts without shell input, tracks authenticated tools and revokes on close', async () => {
+    const api = {
+      ...backend,
+      native: vi.fn(async () => ({ session: 'native', pty: 'local-pty' })),
+      stop: vi.fn(async () => {}),
+      respond: vi.fn(async () => {}),
+    }
+    const hub = new Chats(api)
+    const chat = hub.create(serverID, '', true, 'agy')
+    const previous = servers.activeId
+    servers.activeId = serverID
+    const show = vi.fn()
+    hub.openNative(chat)
+    const win = wm.front('terminal', serverID)!
+    try {
+      const req = terminalRequests.take(win)[0]!
+      expect(req.local).toBe(true)
+      expect(req.input).toBeUndefined()
+      expect(await req.program!.start(100, 40, show)).toBe('local-pty')
+      hub.openNative(chat)
+      expect(show).toHaveBeenCalledOnce()
+      expect(api.native).toHaveBeenCalledOnce()
+      expect(chat.native?.linked).toBe(false)
+      hub.receive({ kind: 'linked', session: 'native' })
+      expect(chat.native?.linked).toBe(true)
+      hub.receive({
+        kind: 'request',
+        session: 'native',
+        id: 'req',
+        tool: 'list_apps',
+        input: { server: serverID },
+      })
+      expect(api.respond).toHaveBeenCalledWith('req', expect.stringContaining('files'))
+      hub.receive({ kind: 'unlinked', session: 'native' })
+      expect(chat.native?.linked).toBe(false)
+      req.program!.close()
+      expect(api.stop).toHaveBeenCalledExactlyOnceWith('native')
+      expect(chat.native).toBeNull()
+      expect(chat.turns).toHaveLength(0)
+    } finally {
+      wm.close(win.id)
+      servers.activeId = previous
+    }
+  })
+  it.each(['linked', 'exit'] as const)('handles %s before the program reply', async (kind) => {
+    const hub = new Chats({
+      ...backend,
+      native: async () => {
+        hub.receive({ kind, session: 'early', failed: kind === 'exit' })
+        hub.receive({ kind: 'unlinked', session: 'unrelated' })
+        return { session: 'early', pty: 'pty' }
+      },
+    })
+    const chat = hub.create(serverID, '', true, 'codex')
+    const previous = servers.activeId
+    servers.activeId = serverID
+    hub.openNative(chat)
+    const win = wm.front('terminal', serverID)!
+    try {
+      const req = terminalRequests.take(win)[0]!
+      const start = req.program!.start(80, 24, () => {})
+      if (kind === 'exit') {
+        await expect(start).rejects.toThrow()
+        expect(chat.native).toBeNull()
+        expect(chat.nativeError).toBe(true)
+      } else {
+        await expect(start).resolves.toBe('pty')
+        expect(chat.native?.linked).toBe(true)
+        expect(chat.label).toContain('Codex')
+        hub.stopNative(chat, true)
+      }
+    } finally {
+      wm.close(win.id)
+      servers.activeId = previous
+    }
+  })
+  it('ends a late program without attaching it to another chat', async () => {
+    const stop = vi.fn(async () => {})
+    const hub = new Chats({
+      ...backend,
+      native: async () => ({ session: 'late', pty: 'pty' }),
+      stop,
+    })
+    const chat = hub.create(serverID, '', true, 'codex')
+    const previous = servers.activeId
+    servers.activeId = serverID
+    hub.openNative(chat)
+    const win = wm.front('terminal', serverID)!
+    try {
+      const req = terminalRequests.take(win)[0]!
+      const start = req.program!.start(80, 24, () => {})
+      hub.stopNative(chat)
+      await expect(start).rejects.toThrow()
+      expect(stop).toHaveBeenCalledExactlyOnceWith('late')
+      expect(chat.native).toBeNull()
+    } finally {
+      wm.close(win.id)
+      servers.activeId = previous
+    }
+  })
 })

@@ -57,6 +57,7 @@
 
   interface Tab {
     onReady?: TerminalRequest['onReady']
+    program?: TerminalRequest['program']
     id: number
     /** A shell on this computer, not on the server (ADR 0034). */
     local?: boolean
@@ -91,7 +92,8 @@
   const tabAt = (req?: TerminalRequest, local = false): Tab => ({
     id: nextId++,
     onReady: req?.onReady,
-    local: req?.local ?? local,
+    local: req?.program ? true : (req?.local ?? local),
+    program: req?.program,
     cwd: req?.dir ?? '~',
     startDir: req?.dir,
     startInput: req?.input,
@@ -119,6 +121,7 @@
   const RESTORE = '\x1b[?1049l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[!p'
 
   function title(tab: Tab) {
+    if (tab.program) return tab.program.label
     if (tab.local) return tab.title || t.terminal.localTab
     return tab.title || `${server?.user ?? ''}@${server?.name ?? ''}: ${tab.cwd}`
   }
@@ -128,6 +131,7 @@
   // equal share of the strip and shows as many of the last folders as fit
   // in it, at least the last one; more tabs than that scroll sideways.
   function label(tab: Tab, width: number) {
+    if (tab.program) return title(tab)
     if (tab.local && !tab.osc7 && !cwdFromTitle(tab.title ?? '')) return title(tab)
     return fitPath(tabCwd(tab), (s) => textWidth(s) <= width)
   }
@@ -252,9 +256,18 @@
         tab.tmux ??= tmuxSession(tabs.filter((x) => x !== tab).map((x) => x.tmux))
       }
       const { cols, rows } = term
-      const start = tab.local
-        ? termStartLocal(cols, rows, settings.terminalPrompt)
-        : termStart(win.serverID, cols, rows, settings.terminalPrompt, tab.startDir, tab.tmux)
+      const start = tab.program
+        ? untrack(() =>
+            tab.program!.start(cols, rows, () => {
+              if (terms.get(tab.id) !== term) return
+              activeId = tab.id
+              wm.focus(win.id)
+              term.focus()
+            }),
+          )
+        : tab.local
+          ? termStartLocal(cols, rows, settings.terminalPrompt)
+          : termStart(win.serverID, cols, rows, settings.terminalPrompt, tab.startDir, tab.tmux)
       start
         .then((id) => {
           if (terms.get(tab.id) !== term) {
@@ -281,6 +294,7 @@
             limited = tab.id
           } else term.write(`\r\n\x1b[31m${t.terminal.startFailed}\x1b[0m\r\n`)
           tab.lost = 'failed'
+          tab.program?.close()
           link(tab, false)
         })
         .finally(() => (tab.starting = false))
@@ -365,6 +379,7 @@
     return () => {
       offData()
       offExit()
+      for (const tab of tabs) tab.program?.close()
       for (const id of sessions.keys()) void termClose(id).catch(() => {})
       sessions.clear()
       terms.clear()
@@ -435,6 +450,7 @@
     if (i === -1) return Promise.resolve()
     if (limited === id) limited = null
     const closing = tabs[i]
+    closing?.program?.close()
     if (closing) link(closing, false)
     const session = closing?.session
     if (session) sessions.delete(session)
@@ -518,6 +534,7 @@
   } | null>(null)
 
   function pick() {
+    if (activeTab?.program) return
     palette = palette?.mode === 'pick' ? null : { mode: 'pick', selection: '' }
   }
 
@@ -532,6 +549,7 @@
   })
 
   function keep(selection = views[activeId]?.selection() ?? '') {
+    if (activeTab?.program) return
     palette = { mode: 'save', selection }
   }
 
@@ -731,7 +749,7 @@
     />
   {/if}
   <span class="spacer">
-    {#if desktop}
+    {#if desktop && !activeTab?.program}
       <button
         class="add"
         aria-label={t.snippets.sidebar}
@@ -789,17 +807,21 @@
         active={tab.id === activeId && ctx.showing}
         focusOnShow={ctx.focused && !palette}
         onready={(term) => connect(tab, term)}
-        onpick={pick}
-        onkeep={keep}
-        onexpand={expand}
-        onword={(w) => tab.id === activeId && onword(w)}
-        {onkey}
+        onpick={tab.program ? undefined : pick}
+        onkeep={tab.program ? undefined : keep}
+        onexpand={tab.program ? undefined : expand}
+        onword={(w) => !tab.program && tab.id === activeId && onword(w)}
+        onkey={tab.program ? undefined : onkey}
       />
       {#if tab.lost && tab.id === activeId}
         <div class="lost glass-dark" role="status">
           <Icon name="warning" size={13} />
           <span>{tab.lost === 'failed' ? t.terminal.startFailed : t.terminal.lostBar}</span>
-          <button onclick={() => reopen(tab)}>{t.terminal.reopen}</button>
+          {#if tab.program}
+            <button onclick={() => closeTab(tab.id)}>{t.window.close}</button>
+          {:else}
+            <button onclick={() => reopen(tab)}>{t.terminal.reopen}</button>
+          {/if}
         </div>
       {/if}
     {/each}
@@ -875,7 +897,7 @@
       {/await}
     {/if}
   </div>
-  {#if desktop && side}
+  {#if desktop && side && !activeTab?.program}
     {#await import('./TerminalSide.svelte') then panel}
       <panel.default
         {win}

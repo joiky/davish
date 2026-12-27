@@ -18,6 +18,14 @@ export interface AssistantInfo {
 
 export const assistantFind = (provider: Provider, cliPath: string) =>
   App.AssistantFind(provider, cliPath) as Promise<AssistantInfo>
+export const assistantNative = (
+  provider: Provider,
+  serverID: string,
+  cliPath: string,
+  cols: number,
+  rows: number,
+): Promise<{ session: string; pty: string }> =>
+  App.AssistantNative(provider, serverID, cliPath, cols, rows)
 export const assistantStart = (provider: Provider, serverID: string, cliPath: string) =>
   App.AssistantStart(provider, serverID, cliPath)
 export const assistantSend = (id: string, text: string) => App.AssistantSend(id, text)

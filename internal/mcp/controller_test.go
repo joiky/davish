@@ -156,7 +156,7 @@ func TestGrantOpensOneServer(t *testing.T) {
 func TestAssistantToolsStayPrivate(t *testing.T) {
 	w := &world{servers: []ServerRef{{ID: "a", State: "connected"}}}
 	c, _, _ := newController(t, w)
-	token, revoke, err := c.GrantAssistant("a", []Tool{{Name: "open_terminal"}})
+	token, revoke, err := c.GrantAssistant("a", []Tool{{Name: "open_terminal"}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

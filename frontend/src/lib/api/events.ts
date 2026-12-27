@@ -285,7 +285,17 @@ export interface AssistantEvent {
   direct?: boolean
   session: string
   kind:
-    'request' | 'resolved' | 'ready' | 'text' | 'tool' | 'toolResult' | 'done' | 'error' | 'exit'
+    | 'linked'
+    | 'unlinked'
+    | 'request'
+    | 'resolved'
+    | 'ready'
+    | 'text'
+    | 'tool'
+    | 'toolResult'
+    | 'done'
+    | 'error'
+    | 'exit'
   text?: string
   /** The Davish tool called, without its mcp__davish__ prefix. */
   tool?: string

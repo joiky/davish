@@ -74,20 +74,32 @@ func (s *Service) openLocal(cols, rows int, name string, args, env []string) (st
 	if err != nil {
 		dir = ""
 	}
+	id, _, err := s.StartProgram(cols, rows, name, args, env, dir)
+	return id, err
+}
+
+// StartProgram runs a program selected by a Go service in a local PTY.
+// Only trusted services can supply argv. It is not a Wails binding.
+func (s *Service) StartProgram(cols, rows int, name string, args, env []string, dir string) (string, <-chan int, error) {
+	if err := checkSize(cols, rows); err != nil {
+		return "", nil, err
+	}
 	p, err := startLocal(name, args, dir, env, cols, rows)
 	if err != nil {
 		s.log.Warn("local terminal failed", "err", err)
-		return "", apperr.Wrap(apperr.Internal, "cannot start a shell on this computer", err)
+		return "", nil, apperr.Wrap(apperr.Internal, "cannot start a shell on this computer", err)
 	}
 	id, err := newID()
 	if err != nil {
 		p.close()
-		return "", err
+		_ = p.wait()
+		return "", nil, err
 	}
 	s.mu.Lock()
 	s.sessions[id] = &session{ctl: localControl{p: p, once: new(sync.Once)}, stdin: nopCloser{p}}
 	s.mu.Unlock()
 
+	done := make(chan int, 1)
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
@@ -100,9 +112,11 @@ func (s *Service) openLocal(cols, rows int, name string, args, env []string) (st
 		if sess != nil {
 			sess.ctl.kill() // releases the PTY if the shell ended on its own
 		}
+		done <- code
+		close(done)
 		s.emit.Emit(events.TermExit, Exit{ID: id, Code: code})
 		s.log.Info("local terminal closed", "code", code)
 	}()
 	s.log.Info("local terminal opened")
-	return id, nil
+	return id, done, nil
 }

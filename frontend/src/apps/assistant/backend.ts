@@ -1,6 +1,7 @@
 // The Assistant calls, or a scripted agent in the plain browser preview.
 import {
   assistantFind,
+  assistantNative,
   assistantSend,
   assistantRespond,
   assistantStart,
@@ -65,6 +66,7 @@ async function demoTurn(session: string) {
 let demoID = 0
 
 export const backend = {
+  native: assistantNative,
   find: (provider: Provider, cliPath: string): Promise<AssistantInfo> =>
     hasRuntime
       ? assistantFind(provider, cliPath)

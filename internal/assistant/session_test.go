@@ -27,7 +27,10 @@ const (
 
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(fakeEnv); mode != "" {
-		if mode == Agy {
+		if mode == "interactive" && os.Args[1] == "--no-server" {
+			os.Exit(interactiveBridge())
+		}
+		if mode == "interactive" || mode == Agy {
 			os.Exit(fakeAgy())
 		}
 		if mode == Codex {
@@ -40,6 +43,11 @@ func TestMain(m *testing.M) {
 
 func fakeClaude(mode string) int {
 	switch os.Args[1] {
+	case "auth":
+		if len(os.Args) > 2 && os.Args[2] == "status" {
+			return 0
+		}
+		return 1
 	case "--version":
 		fmt.Println("9.9.9 (Claude Code)")
 		return 0
@@ -54,7 +62,8 @@ func fakeClaude(mode string) int {
 	cfgPath := os.Args[slices.Index(os.Args, "--mcp-config")+1]
 	cfg, _ := os.ReadFile(cfgPath) //nolint:gosec // the test's own file
 	cwd, _ := os.Getwd()
-	record, _ := json.Marshal(map[string]any{"args": os.Args[1:], "config": string(cfg), "cwd": cwd, "env": os.Environ()})
+	// Never record a process environment, even in a test folder.
+	record, _ := json.Marshal(map[string]any{"args": os.Args[1:], "config": string(cfg), "cwd": cwd, "granted": strings.HasPrefix(os.Getenv(tokenEnv), "tok-")})
 	_ = os.WriteFile(os.Getenv(fakeLog), record, 0o600) //nolint:gosec // the test's own file
 	out := func(v any) {
 		b, _ := json.Marshal(v)
@@ -179,13 +188,13 @@ func newFixture(t *testing.T, mode string) *fixture {
 	return f
 }
 
-func (f *fixture) record(t *testing.T) (args []string, config, cwd string, env []string) {
+func (f *fixture) record(t *testing.T) (args []string, config, cwd string, granted bool) {
 	t.Helper()
 	var rec struct {
-		Args   []string
-		Config string
-		Cwd    string
-		Env    []string
+		Args    []string
+		Config  string
+		Cwd     string
+		Granted bool
 	}
 	b, err := os.ReadFile(f.log)
 	if err != nil {
@@ -194,7 +203,7 @@ func (f *fixture) record(t *testing.T) (args []string, config, cwd string, env [
 	if err := json.Unmarshal(b, &rec); err != nil {
 		t.Fatal(err)
 	}
-	return rec.Args, rec.Config, rec.Cwd, rec.Env
+	return rec.Args, rec.Config, rec.Cwd, rec.Granted
 }
 
 func TestConversation(t *testing.T) {
@@ -216,23 +225,21 @@ func TestConversation(t *testing.T) {
 		t.Errorf("the server was named again: %q", second.Text)
 	}
 
-	args, config, cwd, env := f.record(t)
+	args, config, cwd, granted := f.record(t)
 	if !slices.Equal(args, Args(args[slices.Index(args, "--mcp-config")+1])) {
 		t.Errorf("args = %q", args)
 	}
 	if strings.Contains(strings.Join(args, " "), "slow") {
 		t.Error("the question reached the command line")
 	}
-	if !strings.Contains(config, `"DAVISH_MCP_TOKEN":"tok-srv-1"`) || !strings.Contains(config, `"args":["mcp"]`) {
-		t.Errorf("config = %s", config)
+	if !strings.Contains(config, `"DAVISH_MCP_TOKEN":"${DAVISH_MCP_TOKEN}"`) || !strings.Contains(config, `"args":["mcp-granted"]`) || strings.Contains(config, "tok-") {
+		t.Error("configuration must reference an environment grant")
 	}
 	if resolved, _ := filepath.EvalSymlinks(filepath.Join(f.dir, "work")); cwd != resolved && cwd != filepath.Join(f.dir, "work") {
 		t.Errorf("cwd = %s", cwd)
 	}
-	for _, kv := range env {
-		if strings.HasPrefix(kv, tokenEnv+"=") {
-			t.Errorf("the agent got %s", kv)
-		}
+	if !granted {
+		t.Fatal("missing conversation grant")
 	}
 	cfgFile := filepath.Join(f.dir, id+".mcp.json")
 	if fi, err := os.Stat(cfgFile); err != nil || fi.Mode().Perm() != 0o600 {
@@ -244,7 +251,7 @@ func TestConversation(t *testing.T) {
 		t.Errorf("exit = %+v", e)
 	}
 	if _, err := os.Stat(cfgFile); !os.IsNotExist(err) {
-		t.Error("the config with the token stayed")
+		t.Error("the private config stayed")
 	}
 	if f.g.revoked != 1 || !slices.Equal(f.g.granted, []string{"srv-1"}) {
 		t.Errorf("grants %v, revoked %d", f.g.granted, f.g.revoked)

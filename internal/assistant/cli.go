@@ -175,8 +175,8 @@ func Env(base []string, exe, home string) []string {
 		switch {
 		case strings.EqualFold(k, "PATH"):
 			path = v
-		case k == tokenEnv:
-			// never passed on: the token goes only to the MCP bridge
+		case strings.EqualFold(k, tokenEnv):
+			// An inherited grant must never be reused by another provider.
 		default:
 			out = append(out, kv)
 		}

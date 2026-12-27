@@ -4034,6 +4034,11 @@ const es = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: 'Herramientas locales',
+    localToolsHint:
+      'Abre la CLI interactiva en una pestaña local y una carpeta temporal. Sus permisos rigen los archivos y comandos locales. Solo las herramientas davish_link se limitan al servidor indicado. Úsalas para el trabajo remoto. Al cerrar la pestaña se revoca el acceso. La CLI tiene su propio historial.',
+    showTools: 'Ver CLI local',
+    endTools: 'Finalizar CLI',
     localEffect: 'Se ejecutará en este equipo en tu carpeta personal.',
     shareEffect: 'El resultado se enviará al proveedor seleccionado.',
     directEffect:

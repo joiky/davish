@@ -3806,6 +3806,11 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: '本机工具',
+    localToolsHint:
+      '在独立的本机终端标签中启动交互式 CLI，工作目录为临时文件夹。本机文件和命令按 CLI 自身的权限设置处理。只有 davish_link 工具限定到上方服务器，请用这组工具进行远程操作。关闭标签页会撤销授权。CLI 对话独立保留。',
+    showTools: '返回本机 CLI',
+    endTools: '结束 CLI',
     localEffect: '将在这台电脑的用户主目录运行。',
     shareEffect: '输出会发送给所选提供商。',
     directEffect: '本次直接执行，结果仅在 Davish 中显示，不发送给模型。',

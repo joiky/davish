@@ -255,6 +255,10 @@ func (h *Host) serve(ctx context.Context, c net.Conn) {
 		return
 	}
 	_ = c.SetReadDeadline(time.Time{})
+	if a, ok := gate.(assistantGate); ok && a.link != nil {
+		a.link(true)
+		defer a.link(false)
+	}
 	h.log.Info("mcp: an agent connected", "op", "mcp")
 	if err := h.server(gate).Serve(ctx, r, c); err != nil && ctx.Err() == nil {
 		h.log.Warn("mcp: session ended", "op", "mcp", "err", err)

@@ -12,6 +12,8 @@ const ToolPrefix = "mcp__davish__"
 
 // The kinds of Event, in the order a turn usually brings them.
 const (
+	KindLinked     = "linked"     // a private bridge authenticated
+	KindUnlinked   = "unlinked"   // the last bridge disconnected
 	KindRequest    = "request"    // a scoped action for the Davish window
 	KindResolved   = "resolved"   // completed, cancelled or timed out
 	KindReady      = "ready"      // the agent started, with only Davish's tools; Claude Code says so once the first question arrives

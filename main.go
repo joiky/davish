@@ -57,7 +57,11 @@ func main() {
 	}
 	// `Davish mcp` is the bridge an AI agent runs: it relays MCP between its
 	// stdio and the Davish already open, and opens no window (ADR 0048).
-	if len(os.Args) == 2 && os.Args[1] == "mcp" {
+	if len(os.Args) == 2 && (os.Args[1] == "mcp" || os.Args[1] == "mcp-granted") {
+		if os.Args[1] == "mcp-granted" && os.Getenv(mcp.TokenEnv) == "" {
+			// Never fall back to the external MCP allow list for a private chat.
+			os.Exit(1)
+		}
 		dir, err := store.LocalDir()
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)

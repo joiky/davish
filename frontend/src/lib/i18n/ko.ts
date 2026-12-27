@@ -3939,6 +3939,11 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: 'Outils locaux',
+    localToolsHint:
+      'Ouvre la CLI interactive dans un onglet local et un dossier temporaire. Ses autorisations régissent les fichiers et commandes locaux. Seuls les outils davish_link sont limités au serveur indiqué. Utilisez-les pour les tâches distantes. Fermer cet onglet révoque l’accès. La CLI a son propre historique.',
+    showTools: 'Afficher la CLI locale',
+    endTools: 'Quitter la CLI',
     localEffect: 'Exécution sur cet ordinateur dans votre dossier personnel.',
     shareEffect: 'Le résultat sera envoyé au fournisseur choisi.',
     directEffect:

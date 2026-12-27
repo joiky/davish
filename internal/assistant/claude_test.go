@@ -19,7 +19,7 @@ const bridgeDirEnv = "DAVISH_TEST_BRIDGE_DIR"
 
 func init() {
 	// The test binary is also `Davish mcp` for the agent it starts.
-	if dir := os.Getenv(bridgeDirEnv); dir != "" && len(os.Args) == 2 && os.Args[1] == "mcp" {
+	if dir := os.Getenv(bridgeDirEnv); dir != "" && len(os.Args) == 2 && os.Args[1] == "mcp-granted" && os.Getenv(mcp.TokenEnv) != "" {
 		os.Exit(mcp.Bridge(dir, os.Stdin, os.Stdout))
 	}
 }

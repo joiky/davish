@@ -4062,6 +4062,11 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: 'Lokale Werkzeuge',
+    localToolsHint:
+      'Öffnet die interaktive CLI in einem lokalen Tab in einem temporären Ordner. Für lokale Dateien und Befehle gelten die Berechtigungen der CLI. Nur die Tools von davish_link sind auf den obigen Server beschränkt. Nutze sie für Remote-Aufgaben. Schließen des Tabs entzieht den Zugriff. Die CLI hat einen eigenen Verlauf.',
+    showTools: 'Lokale CLI anzeigen',
+    endTools: 'CLI beenden',
     localEffect: 'Wird auf diesem Computer in deinem Benutzerordner ausgeführt.',
     shareEffect: 'Die Ausgabe geht an den gewählten Anbieter.',
     directEffect: 'Nur Davish zeigt die Ausgabe an. Diese Anfrage geht nicht an den KI-Anbieter.',

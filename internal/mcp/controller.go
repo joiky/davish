@@ -167,11 +167,12 @@ func (c *Controller) Grant(serverID string) (token string, revoke func(), err er
 type assistantGate struct {
 	oneServer
 	tools []Tool
+	link  func(bool)
 }
 
 // GrantAssistant exposes conversation-specific actions through a private grant.
-func (c *Controller) GrantAssistant(serverID string, tools []Tool) (string, func(), error) {
-	return c.host.Grant(assistantGate{oneServer{c: c, id: serverID}, tools})
+func (c *Controller) GrantAssistant(serverID string, tools []Tool, link func(bool)) (string, func(), error) {
+	return c.host.Grant(assistantGate{oneServer{c: c, id: serverID}, tools, link})
 }
 
 // CheckTarget enforces the same connection and lock checks for desktop actions.

@@ -24,7 +24,7 @@ func (a *App) newAssistant(dir string, runner *audit.Runner) *assistant.Manager 
 	}
 	return assistant.New(assistant.Config{
 		Dir: filepath.Join(local, "assistant"), Home: home, Self: self,
-		Run: runner, Containers: a.docker, Terminal: a.terms, Audit: a.audit,
+		Run: runner, Containers: a.docker, Terminal: a.terms, Programs: a.terms, Audit: a.audit,
 		Grant: a.mcp, Tools: a.mcp.ReadTools, CheckTarget: a.mcp.CheckTarget,
 		Emit: func(e assistant.Event) { emitter{a}.Emit(events.AssistantEvent, e) },
 		Log:  a.log,
@@ -68,4 +68,12 @@ func (a *App) AssistantRespond(id, result string) {
 		result = ""
 	}
 	a.assistant.Respond(id, result)
+}
+
+// AssistantNative starts the chosen provider in a local terminal tab.
+func (a *App) AssistantNative(provider, serverID, cliPath string, cols, rows int) (assistant.Native, error) {
+	if err := a.lock.Check(); err != nil {
+		return assistant.Native{}, err
+	}
+	return a.assistant.StartNative(a.ctx, provider, serverID, cliPath, cols, rows)
 }

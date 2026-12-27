@@ -3923,6 +3923,11 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: 'Công cụ cục bộ',
+    localToolsHint:
+      'Mở CLI tương tác trong thẻ cục bộ riêng, bắt đầu ở thư mục tạm. Quyền của CLI áp dụng cho lệnh và tệp cục bộ. Chỉ bộ công cụ davish_link bị giới hạn ở máy chủ trên. Hãy dùng chúng cho tác vụ từ xa. Đóng thẻ sẽ thu hồi quyền. CLI có lịch sử riêng.',
+    showTools: 'Mở lại CLI cục bộ',
+    endTools: 'Kết thúc CLI',
     localEffect: 'Chạy trên máy này trong thư mục nhà của bạn.',
     shareEffect: 'Kết quả được gửi cho nhà cung cấp đã chọn.',
     directEffect: 'Chỉ Davish hiển thị kết quả. Yêu cầu này không qua nhà cung cấp AI.',

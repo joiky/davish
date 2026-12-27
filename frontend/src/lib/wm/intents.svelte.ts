@@ -80,6 +80,12 @@ export function openAudit(serverID: string) {
 export interface TerminalRequest {
   /** Resolved only by this new tab, after its remote PTY attaches. */
   onReady?: (key: string) => void
+  /** An interactive provider. Its argv and MCP grant stay in Go. */
+  program?: {
+    label: string
+    start: (cols: number, rows: number, reveal: () => void) => Promise<string>
+    close: () => void
+  }
   /** Local CLI login is never sent over SSH. */
   local?: boolean
   serverID: string

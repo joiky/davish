@@ -3956,6 +3956,11 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: 'Local tools',
+    localToolsHint:
+      'Opens the interactive CLI in a separate local terminal, starting in a temporary folder. Its own permissions govern local commands and files. Only the davish_link tools are scoped to the server above. Use them for remote work. Closing this tab revokes the link. The CLI has a separate transcript.',
+    showTools: 'Show local CLI',
+    endTools: 'End CLI',
     localEffect: 'Runs on this computer in your home folder.',
     shareEffect: 'The output will go to the selected provider.',
     directEffect: 'Only Davish will display the output. This request skips the AI provider.',

@@ -4071,6 +4071,11 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    localTools: '로컬 도구',
+    localToolsHint:
+      '별도의 로컬 터미널 탭에서 임시 폴더를 시작 위치로 대화형 CLI를 엽니다. 로컬 파일과 명령에는 CLI 자체 권한이 적용됩니다. davish_link 도구만 위 서버로 제한됩니다. 원격 작업에는 해당 도구를 사용하세요. 탭을 닫으면 권한이 해제됩니다. CLI 기록은 별도입니다.',
+    showTools: '로컬 CLI 보기',
+    endTools: 'CLI 종료',
     localEffect: '이 컴퓨터의 홈 폴더에서 실행합니다.',
     shareEffect: '출력이 선택한 제공자에게 전송됩니다.',
     directEffect: '출력은 Davish에만 표시됩니다. 이 요청은 AI 제공자에게 전송되지 않습니다.',

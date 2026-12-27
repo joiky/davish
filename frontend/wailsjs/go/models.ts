@@ -585,6 +585,20 @@ export namespace assistant {
 	        this.detail = source["detail"];
 	    }
 	}
+	export class Native {
+	    session: string;
+	    pty: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Native(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.session = source["session"];
+	        this.pty = source["pty"];
+	    }
+	}
 
 }
 

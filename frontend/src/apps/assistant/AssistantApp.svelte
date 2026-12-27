@@ -5,7 +5,7 @@
   import { providers, type Provider, type AssistantInfo } from '../../lib/api/assistant'
   import { copyText } from '../../lib/api/clipboard'
   import { terminalTabs, tabKey } from '../../lib/stores/terminalTabs.svelte'
-  import { chats, choices } from './chats.svelte'
+  import { chats, choices, type Thread } from './chats.svelte'
   import { isAvailable, getApp } from '../registry'
   import { hasRuntime } from '../../lib/api/runtime'
   import { t } from '../../lib/i18n'
@@ -24,6 +24,7 @@
   import { oneLine, type Part } from './conversation.svelte'
 
   let { win, tab = '' }: AppProps & { tab?: string } = $props()
+  let launching = $state<Thread | null>(null)
   const embedded = $derived(!!tab)
   const a = t.assistant
   const initial = untrack(() =>
@@ -173,7 +174,7 @@
       class="tool"
       aria-label={a.newChat}
       title={a.newChat}
-      disabled={chat.busy}
+      disabled={chat.busy || !!chat.native}
       onclick={newChat}
     >
       <Icon name="plus" size={15} strokeWidth={2.2} />
@@ -192,12 +193,36 @@
     </button>
     <button
       class="btn btn-sm"
-      disabled={chat.busy}
+      disabled={chat.busy || !!chat.native}
       title={a.newChat}
       aria-label={a.newChat}
       onclick={newChat}><Icon name="plus" size={12} /></button
     >
   </div>
+{/if}
+
+{#if launching?.provider}
+  {@const current = launching}
+  {@const target = servers.list.find((s) => s.id === current.serverID)}
+  <Dialog
+    open
+    title={a.localTools + ' · ' + providers[launching.provider]}
+    onclose={() => (launching = null)}
+  >
+    <strong>{target?.name} · {target?.user}@{target?.host}:{target?.port}</strong>
+    <p>{a.localToolsHint}</p>
+    {#snippet footer()}
+      <button class="btn" onclick={() => (launching = null)}>{t.common.cancel}</button>
+      <button
+        class="btn btn-primary"
+        disabled={current !== chat || !connected || chat.busy || !!chat.native}
+        onclick={() => {
+          launching = null
+          chats.openNative(current)
+        }}>{a.localTools}</button
+      >
+    {/snippet}
+  </Dialog>
 {/if}
 
 {#snippet codeBlock(text: string)}
@@ -280,7 +305,7 @@
             if (found) chats.selected = found
           }}
         >
-          {#each chats.threads.filter((x) => x === chat || x.turns.length || x.name || x.draft) as c (c.id)}
+          {#each chats.threads.filter((x) => x === chat || x.native || x.turns.length || x.name || x.draft) as c (c.id)}
             <option value={c.id}
               >{servers.list.find((x) => x.id === c.serverID)?.name ?? c.serverID} · {c.label}</option
             >
@@ -301,10 +326,23 @@
   {/if}
   {#if provider}
     <div class="provider">
-      <button class="btn btn-sm" disabled={chat.busy || chat.archived} onclick={() => choose(null)}>
+      <button
+        class="btn btn-sm"
+        disabled={chat.busy || chat.archived || !!chat.native}
+        onclick={() => choose(null)}
+      >
         <Icon name="zap" size={13} />{providers[provider]}<Icon name="chevronDown" size={12} />
       </button>
-      {#if info?.login}
+      {#if hasRuntime && info && !info.problem && !chat.native}
+        <button
+          class="btn btn-sm"
+          disabled={!connected || chat.busy}
+          onclick={() => (launching = chat)}
+        >
+          <Icon name="terminal" size={13} />{a.localTools}
+        </button>
+      {/if}
+      {#if info?.login && !chat.native}
         <button
           class="plain"
           title={info.login}
@@ -380,7 +418,7 @@
             title={a.emptyTitle(server?.name ?? win.title)}
             hint={connected ? a.emptyHint : a.notConnected}
           />
-          {#if connected}
+          {#if connected && !chat.native}
             <div class="suggestions">
               <button class="chip" onclick={() => ask(a.openTerminal)}>{a.openTerminal}</button>
               {#if hasRuntime}
@@ -444,34 +482,51 @@
       {/if}
     </div>
 
+    {#if chat.nativeError}<p class="error" role="alert">{a.failed}</p>{/if}
     <div class="composer">
-      {#if chat.target && !chat.archived}
-        <button class="btn btn-sm" title={a.quote} aria-label={a.quote} onclick={quote}
-          ><Icon name="copy" size={12} /></button
-        >
-      {/if}
-      <textarea
-        class="input"
-        rows="2"
-        placeholder={a.placeholder}
-        aria-label={a.placeholder}
-        bind:value={chat.draft}
-        {onkeydown}
-        disabled={!connected}></textarea>
-      {#if chat.busy}
-        <button class="btn" onclick={stop}>
-          <Icon name="stop" size={13} />
-          {chat.target ? a.takeOver : a.stop}
-        </button>
-      {:else}
+      {#if chat.native}
         <button
           class="btn btn-primary"
-          disabled={!chat.draft.trim() || !connected}
-          onclick={() => ask(chat.draft)}>{a.send}</button
+          disabled={!chat.native.session}
+          onclick={() => chats.openNative(chat)}
         >
+          <Icon name="terminal" size={13} />{chat.native.session ? a.showTools : a.looking}
+        </button>
+        <button class="btn" onclick={() => chats.stopNative(chat)}>{a.endTools}</button>
+      {:else}
+        {#if chat.target && !chat.archived}
+          <button class="btn btn-sm" title={a.quote} aria-label={a.quote} onclick={quote}
+            ><Icon name="copy" size={12} /></button
+          >
+        {/if}
+        <textarea
+          class="input"
+          rows="2"
+          placeholder={a.placeholder}
+          aria-label={a.placeholder}
+          bind:value={chat.draft}
+          {onkeydown}
+          disabled={!connected}></textarea>
+        {#if chat.busy}
+          <button class="btn" onclick={stop}>
+            <Icon name="stop" size={13} />
+            {chat.target ? a.takeOver : a.stop}
+          </button>
+        {:else}
+          <button
+            class="btn btn-primary"
+            disabled={!chat.draft.trim() || !connected}
+            onclick={() => ask(chat.draft)}>{a.send}</button
+          >
+        {/if}
       {/if}
     </div>
-    <p class="using">{a.using(info.version)}</p>
+    <p class="using">
+      {a.using(info.version)}{#if chat.native}
+        · davish_link · {chat.native.linked
+          ? t.servers.status.connected
+          : t.servers.status.disconnected}{/if}
+    </p>
   {/if}
 </div>
 

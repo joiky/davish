@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"davish/internal/audit"
@@ -30,12 +31,28 @@ type Auditor interface {
 }
 
 type actionGranter interface {
-	GrantAssistant(string, []mcp.Tool) (string, func(), error)
+	GrantAssistant(string, []mcp.Tool, func(bool)) (string, func(), error)
 }
 
 func (m *Manager) grant(id, serverID string) (string, func(), error) {
 	if g, ok := m.cfg.Grant.(actionGranter); ok {
-		return g.GrantAssistant(serverID, m.actionTools(id, serverID))
+		var mu sync.Mutex
+		links := 0
+		return g.GrantAssistant(serverID, m.actionTools(id, serverID), func(connected bool) {
+			mu.Lock()
+			defer mu.Unlock()
+			if connected {
+				links++
+				if links == 1 {
+					m.cfg.Emit(Event{Session: id, Kind: KindLinked})
+				}
+			} else {
+				links--
+				if links == 0 {
+					m.cfg.Emit(Event{Session: id, Kind: KindUnlinked})
+				}
+			}
+		})
 	}
 	return m.cfg.Grant.Grant(serverID)
 }
