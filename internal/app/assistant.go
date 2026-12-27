@@ -39,6 +39,14 @@ func (a *App) AssistantFind(provider, cliPath string) assistant.Info {
 	return a.assistant.Probe(a.ctx, provider, cliPath)
 }
 
+// AssistantModels queries the local CLI without starting a conversation.
+func (a *App) AssistantModels(provider, cliPath string) []assistant.ModelOption {
+	if a.lock.Check() != nil {
+		return nil
+	}
+	return a.assistant.Models(a.ctx, provider, cliPath)
+}
+
 // AssistantStart begins a conversation about serverID and returns its id;
 // its events arrive as assistant:event.
 func (a *App) AssistantStart(provider, serverID, cliPath string, model assistant.ModelSettings) (string, error) {

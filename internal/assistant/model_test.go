@@ -28,7 +28,7 @@ func TestModelRejectsUnsupportedOptions(t *testing.T) {
 		settings ModelSettings
 	}{
 		{Agy, ModelSettings{Fast: true}},
-		{Claude, ModelSettings{Fast: true, Model: "sonnet"}},
+		{Claude, ModelSettings{Effort: "ultra"}},
 		{Claude, ModelSettings{Verbosity: "medium"}},
 		{Claude, ModelSettings{Effort: "none"}},
 		{Codex, ModelSettings{Model: "--help"}},

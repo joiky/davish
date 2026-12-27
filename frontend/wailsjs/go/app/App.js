@@ -26,6 +26,10 @@ export function AssistantFind(arg1, arg2) {
   return window['go']['app']['App']['AssistantFind'](arg1, arg2);
 }
 
+export function AssistantModels(arg1, arg2) {
+  return window['go']['app']['App']['AssistantModels'](arg1, arg2);
+}
+
 export function AssistantNative(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['app']['App']['AssistantNative'](arg1, arg2, arg3, arg4, arg5, arg6);
 }

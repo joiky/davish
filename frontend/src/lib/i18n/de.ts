@@ -4074,6 +4074,8 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    modelList: 'Aus der lokalen CLI',
+    catalogFailed: 'Keine Modelle. CLI-Anmeldung prüfen oder ID eingeben.',
     modelSettings: 'Modelleinstellungen',
     model: 'Modell',
     modelDefault: 'Standard',
@@ -4084,7 +4086,6 @@ const de = {
     modelHint:
       'Optionen hängen von CLI und Abo ab. Alle Chats teilen die Einstellungen. Die nächste KI-Anfrage startet einen neuen Kontext. Lokale Tools erneut öffnen.',
     applyModel: 'Anwenden',
-    modelList: 'Modelle anzeigen mit',
     localTools: 'Lokale Werkzeuge',
     localToolsHint:
       'Öffnet die interaktive CLI in einem lokalen Tab in einem temporären Ordner. Für lokale Dateien und Befehle gelten die Berechtigungen der CLI. Nur die Tools von davish_link sind auf den obigen Server beschränkt. Nutze sie für Remote-Aufgaben. Schließen des Tabs entzieht den Zugriff. Die CLI hat einen eigenen Verlauf.',

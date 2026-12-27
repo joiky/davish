@@ -2,6 +2,9 @@
 import * as App from '../../../wailsjs/go/app/App'
 
 import type { assistant } from '../../../wailsjs/go/models'
+export type ModelOption = assistant.ModelOption
+export const assistantModels = (provider: Provider, cliPath: string) =>
+  App.AssistantModels(provider, cliPath)
 export type ModelSettings = assistant.ModelSettings
 
 export const providers = {

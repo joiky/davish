@@ -3959,6 +3959,8 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    modelList: 'From the local CLI',
+    catalogFailed: 'No models returned. Check CLI sign-in or enter an ID.',
     modelSettings: 'Model settings',
     model: 'Model',
     modelDefault: 'Default',
@@ -3969,7 +3971,6 @@ const en = {
     modelHint:
       'Options depend on your CLI and plan. Changes sync across chats and start a new context on the next AI request. Reopen local tools to apply.',
     applyModel: 'Apply',
-    modelList: 'List models with',
     localTools: 'Local tools',
     localToolsHint:
       'Opens the interactive CLI in a separate local terminal, starting in a temporary folder. Its own permissions govern local commands and files. Only the davish_link tools are scoped to the server above. Use them for remote work. Closing this tab revokes the link. The CLI has a separate transcript.',

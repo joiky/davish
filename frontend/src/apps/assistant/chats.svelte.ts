@@ -1,5 +1,5 @@
 import { readModels, normalizeModel } from './models'
-import type { ModelSettings } from '../../lib/api/assistant'
+import type { ModelSettings, ModelOption } from '../../lib/api/assistant'
 import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import { providers, type Provider } from '../../lib/api/assistant'
@@ -90,6 +90,23 @@ export class Chats {
   selected = $state<Thread | null>(null)
   preferred = $state<Provider | null>(null)
   models = $state(readModels())
+  catalogs = new SvelteMap<Provider, { path: string; loading: boolean; options: ModelOption[] }>()
+
+  async loadCatalog(provider: Provider, refresh = false) {
+    const path = provider === 'claude' ? settings.assistantCli : ''
+    const previous = this.catalogs.get(provider)
+    if (previous?.path === path && (previous.loading || (!refresh && previous.options.length)))
+      return
+    const request = {
+      path,
+      loading: true,
+      options: previous?.path === path ? previous.options : [],
+    }
+    this.catalogs.set(provider, request)
+    const options = await this.api.models(provider, path).catch(() => null)
+    if (this.catalogs.get(provider) === request)
+      this.catalogs.set(provider, { path, loading: false, options: options ?? [] })
+  }
 
   configure(provider: Provider, value: ModelSettings) {
     this.models[provider] = normalizeModel(provider, value)

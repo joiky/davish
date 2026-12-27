@@ -3926,6 +3926,8 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    modelList: 'Từ CLI cục bộ',
+    catalogFailed: 'Không nhận được mô hình. Kiểm tra đăng nhập CLI hoặc nhập ID.',
     modelSettings: 'Cài đặt mô hình',
     model: 'Mô hình',
     modelDefault: 'Mặc định',
@@ -3936,7 +3938,6 @@ const vi = {
     modelHint:
       'Tùy CLI và gói đăng ký. Các cuộc trò chuyện dùng chung cài đặt. Lần hỏi AI tiếp theo sẽ dùng ngữ cảnh mới. Mở lại công cụ cục bộ để áp dụng.',
     applyModel: 'Áp dụng',
-    modelList: 'Liệt kê mô hình bằng',
     localTools: 'Công cụ cục bộ',
     localToolsHint:
       'Mở CLI tương tác trong thẻ cục bộ riêng, bắt đầu ở thư mục tạm. Quyền của CLI áp dụng cho lệnh và tệp cục bộ. Chỉ bộ công cụ davish_link bị giới hạn ở máy chủ trên. Hãy dùng chúng cho tác vụ từ xa. Đóng thẻ sẽ thu hồi quyền. CLI có lịch sử riêng.',

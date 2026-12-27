@@ -27,7 +27,7 @@ func (s ModelSettings) args(provider string) ([]string, error) {
 	levels := []string{"low", "medium", "high", "xhigh"}
 	switch provider {
 	case Codex:
-		levels = append(levels, "minimal", "none")
+		levels = append(levels, "minimal", "none", "max", "ultra", "persistent")
 		if s.Fast {
 			args = append(args, "-c", `service_tier="fast"`)
 		}
@@ -40,9 +40,6 @@ func (s ModelSettings) args(provider string) ([]string, error) {
 	case Claude:
 		levels = append(levels, "max")
 		if s.Fast {
-			if s.Model != "claude-opus-5-5" {
-				return nil, errDenied
-			}
 			args = append(args, "--settings", `{"fastMode":true}`)
 		}
 	case Agy:

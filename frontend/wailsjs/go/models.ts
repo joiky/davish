@@ -585,6 +585,26 @@ export namespace assistant {
 	        this.detail = source["detail"];
 	    }
 	}
+	export class ModelOption {
+	    id: string;
+	    name: string;
+	    efforts: string[];
+	    fast: boolean;
+	    verbosity: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ModelOption(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.efforts = source["efforts"];
+	        this.fast = source["fast"];
+	        this.verbosity = source["verbosity"];
+	    }
+	}
 	export class ModelSettings {
 	    model: string;
 	    effort: string;

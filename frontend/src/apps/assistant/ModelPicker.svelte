@@ -4,16 +4,8 @@
   import Dialog from '../../lib/ui/Dialog.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
   import { chats } from './chats.svelte'
-  import {
-    effortLevels,
-    levels,
-    supportsOpus55,
-    normalizeModel,
-    presets,
-    supportsFast,
-    validModel,
-  } from './models'
-  let { provider, version }: { provider: Provider; version: string } = $props()
+  import { levels, normalizeModel, validModel } from './models'
+  let { provider }: { provider: Provider } = $props()
   const a = t.assistant
   const current = $derived(chats.models[provider])
   let open = $state(false)
@@ -21,9 +13,12 @@
   let custom = $state('')
   let draft = $state(normalizeModel('codex'))
   const model = $derived(selection === '*' ? custom.trim() : selection)
-  const efforts = $derived(effortLevels(provider, model))
-  const opus = $derived(provider !== 'claude' || supportsOpus55(version))
-  const fast = $derived(opus && supportsFast(provider, model))
+  const catalog = $derived(chats.catalogs.get(provider))
+  const options = $derived(catalog?.options ?? [])
+  const capability = $derived(options.find((option) => option.id === model))
+  const efforts = $derived(capability?.efforts ?? [])
+  const fast = $derived(capability?.fast ?? false)
+  const listed = $derived(options.some((option) => option.id === selection))
   const summary = $derived(
     [current.model || a.model, current.effort, current.fast ? 'Fast' : '']
       .filter(Boolean)
@@ -31,8 +26,9 @@
   )
   function edit(reset = false) {
     draft = reset ? normalizeModel(provider) : { ...current }
-    selection = draft.model && !presets[provider].includes(draft.model) ? '*' : draft.model
-    custom = selection === '*' ? draft.model : ''
+    selection = draft.model
+    void chats.loadCatalog(provider)
+    custom = draft.model
     open = true
   }
 </script>
@@ -46,11 +42,15 @@
       <label
         >{a.model}
         <select class="input" bind:value={selection}>
-          <option value="">{a.modelDefault}</option>
-          {#each presets[provider] as name (name)}<option
-              value={name}
-              disabled={!opus && name === 'claude-opus-5-5'}>{name}</option
-            >{/each}
+          {#if !options.some((o) => !o.id)}<option value="">{a.modelDefault}</option>{/if}
+          {#if selection && selection !== '*' && !listed}<option value={selection}
+              >{selection}</option
+            >{/if}
+          {#each options as item (item.id)}
+            <option value={item.id}
+              >{item.name}{item.id && item.name !== item.id ? ' · ' + item.id : ''}</option
+            >
+          {/each}
           <option value="*">{a.customModel}</option>
         </select></label
       >
@@ -63,7 +63,16 @@
           aria-invalid={!!custom && !validModel(model)}
         />
       {/if}
-      {#if provider === 'agy'}<small>{a.modelList} <code>agy models</code></small>{/if}
+      <div class="catalog">
+        <small role="status"
+          >{catalog?.loading ? a.looking : options.length ? a.modelList : a.catalogFailed}</small
+        >
+        <button
+          class="btn btn-sm"
+          disabled={catalog?.loading}
+          onclick={() => void chats.loadCatalog(provider, true)}>{t.common.refresh}</button
+        >
+      </div>
       {#if efforts.length}
         <label
           >{a.modelEffort}<select
@@ -76,7 +85,7 @@
           </select></label
         >
       {/if}
-      {#if provider === 'codex'}
+      {#if capability?.verbosity}
         <label
           >{a.verbosity}<select class="input" bind:value={draft.verbosity}>
             <option value="">{a.modelDefault}</option>
@@ -89,7 +98,7 @@
           ><input type="checkbox" bind:checked={draft.fast} />{a.requestFast}</label
         >
       {/if}
-      {#if provider === 'claude'}<small>Fast · claude-opus-5-5 · Claude Code ≥ 2.1.280</small>{/if}
+
       <small>{a.modelHint}</small>
     </div>
     {#snippet footer()}
@@ -97,10 +106,15 @@
       <button class="btn" onclick={() => (open = false)}>{t.common.cancel}</button>
       <button
         class="btn btn-primary"
-        disabled={(selection === '*' && !validModel(model)) ||
-          (!opus && model === 'claude-opus-5-5')}
+        disabled={catalog?.loading || (selection === '*' && !validModel(model))}
         onclick={() => {
-          chats.configure(provider, { ...draft, model, fast: fast && draft.fast })
+          const preserve = !capability && model === current.model
+          chats.configure(provider, {
+            model,
+            effort: preserve || efforts.includes(draft.effort) ? draft.effort : '',
+            fast: (preserve || fast) && draft.fast,
+            verbosity: preserve || capability?.verbosity ? draft.verbosity : '',
+          })
           open = false
         }}>{a.applyModel}</button
       >
@@ -109,6 +123,19 @@
 {/if}
 
 <style>
+  .catalog {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .options select {
+    width: 100%;
+    min-width: 0;
+  }
+  .options label {
+    min-width: 0;
+  }
   .picker {
     min-width: 0;
     max-width: 100%;

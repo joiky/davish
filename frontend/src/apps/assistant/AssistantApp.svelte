@@ -337,7 +337,7 @@
         <Icon name="zap" size={13} />{providers[provider]}<Icon name="chevronDown" size={12} />
       </button>
       {#key provider}
-        <ModelPicker {provider} version={info?.version ?? ''} />
+        <ModelPicker {provider} />
       {/key}
       {#if hasRuntime && info && !info.problem && !chat.native}
         <button

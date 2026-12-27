@@ -49,6 +49,8 @@ export function ApacheList(arg1:string):Promise<Array<nginx.Site>>;
 
 export function AssistantFind(arg1:string,arg2:string):Promise<assistant.Info>;
 
+export function AssistantModels(arg1:string,arg2:string):Promise<Array<assistant.ModelOption>>;
+
 export function AssistantNative(arg1:string,arg2:string,arg3:string,arg4:number,arg5:number,arg6:assistant.ModelSettings):Promise<assistant.Native>;
 
 export function AssistantRespond(arg1:string,arg2:string):Promise<void>;

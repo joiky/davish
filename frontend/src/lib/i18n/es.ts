@@ -4037,6 +4037,8 @@ const es = {
     stderr: 'stderr',
   },
   assistant: {
+    modelList: 'Desde la CLI local',
+    catalogFailed: 'Sin modelos. Comprueba la sesión de la CLI o introduce un ID.',
     modelSettings: 'Ajustes del modelo',
     model: 'Modelo',
     modelDefault: 'Por defecto',
@@ -4047,7 +4049,6 @@ const es = {
     modelHint:
       'Las opciones dependen de la CLI y del plan. Los chats se sincronizan. La próxima consulta inicia un contexto nuevo. Vuelve a abrir las herramientas locales.',
     applyModel: 'Aplicar',
-    modelList: 'Lista los modelos con',
     localTools: 'Herramientas locales',
     localToolsHint:
       'Abre la CLI interactiva en una pestaña local y una carpeta temporal. Sus permisos rigen los archivos y comandos locales. Solo las herramientas davish_link se limitan al servidor indicado. Úsalas para el trabajo remoto. Al cerrar la pestaña se revoca el acceso. La CLI tiene su propio historial.',

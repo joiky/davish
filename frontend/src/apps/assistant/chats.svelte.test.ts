@@ -252,3 +252,18 @@ it('shares saved options and switches context only on the next AI turn', async (
     vi.unstubAllGlobals()
   }
 })
+
+it('shares CLI catalogs between views, coalesces queries and allows refresh', async () => {
+  const entry = { id: 'new-model', name: 'New', efforts: ['ultra'], fast: true, verbosity: false }
+  const models = vi.fn(async () => [entry])
+  const hub = new Chats({ ...backend, models })
+  await Promise.all([hub.loadCatalog('codex'), hub.loadCatalog('codex')])
+  await hub.loadCatalog('codex')
+  expect(models).toHaveBeenCalledTimes(1)
+  expect(hub.catalogs.get('codex')?.options).toEqual([entry])
+  models.mockResolvedValueOnce([])
+  await hub.loadCatalog('codex', true)
+  expect(hub.catalogs.get('codex')?.options).toEqual([])
+  await hub.loadCatalog('codex')
+  expect(models).toHaveBeenCalledTimes(3)
+})
