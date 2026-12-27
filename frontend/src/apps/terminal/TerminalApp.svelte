@@ -20,6 +20,7 @@
   import { bindings, titled } from '../../lib/keys/bindings.svelte'
   import { useCommands } from '../../lib/keys/handlers.svelte'
   import { useAppMenu } from '../../lib/shell/menus.svelte'
+  import { load, save } from '../../lib/stores/persist'
   import { snippets } from '../../lib/stores/snippets.svelte'
   import { deploys, DEPLOY_OSC, parseMark } from '../../lib/stores/deploys.svelte'
   import { notifications } from '../../lib/stores/notifications.svelte'
@@ -475,6 +476,16 @@
     if (ctx.focused && !palette) views[activeId]?.focus()
   })
 
+  const desktop = import.meta.env.MODE !== 'mobile'
+  let side = $state(desktop && load('terminalSide', true))
+  let sideWidth = $state(load('terminalSideWidth', 320))
+  let commands = $state(load('terminalCommands', false))
+  function toggleSide() {
+    side = !side
+    save('terminalSide', side)
+    if (!side) views[activeId]?.focus()
+  }
+
   // The saved-command picker and form, over the active tab (M62). Loaded on
   // first use, so the Terminal's own chunk stays as it was.
   let palette = $state<{
@@ -698,6 +709,15 @@
     />
   {/if}
   <span class="spacer">
+    {#if desktop}
+      <button
+        class="add"
+        aria-label={t.snippets.sidebar}
+        title={t.snippets.sidebar}
+        aria-expanded={side}
+        onclick={toggleSide}><Icon name="sidebar" size={14} /></button
+      >
+    {/if}
     <button
       class="add"
       aria-label={t.terminal.openInFiles}
@@ -732,108 +752,150 @@
   />
 {/if}
 
-<div
-  bind:clientWidth={screenW}
-  bind:clientHeight={screenH}
-  bind:this={screenEl}
-  class="screen"
-  class:solid={settings.terminalOpaque}
-  style:background={schemeFor(settings.terminalScheme)?.background}
->
-  {#each tabs as tab (tab.id)}
-    <XTerm
-      bind:this={() => views[tab.id], (v) => (views[tab.id] = v)}
-      active={tab.id === activeId && ctx.showing}
-      focusOnShow={ctx.focused && !palette}
-      onready={(term) => connect(tab, term)}
-      onpick={pick}
-      onkeep={keep}
-      onexpand={expand}
-      onword={(w) => tab.id === activeId && onword(w)}
-      {onkey}
-    />
-    {#if tab.lost && tab.id === activeId}
-      <div class="lost glass-dark" role="status">
-        <Icon name="warning" size={13} />
-        <span>{tab.lost === 'failed' ? t.terminal.startFailed : t.terminal.lostBar}</span>
-        <button onclick={() => reopen(tab)}>{t.terminal.reopen}</button>
-      </div>
+<div class="workspace">
+  <div
+    bind:clientWidth={screenW}
+    bind:clientHeight={screenH}
+    bind:this={screenEl}
+    class="screen"
+    class:solid={settings.terminalOpaque}
+    style:background={schemeFor(settings.terminalScheme)?.background}
+  >
+    {#each tabs as tab (tab.id)}
+      <XTerm
+        bind:this={() => views[tab.id], (v) => (views[tab.id] = v)}
+        active={tab.id === activeId && ctx.showing}
+        focusOnShow={ctx.focused && !palette}
+        onready={(term) => connect(tab, term)}
+        onpick={pick}
+        onkeep={keep}
+        onexpand={expand}
+        onword={(w) => tab.id === activeId && onword(w)}
+        {onkey}
+      />
+      {#if tab.lost && tab.id === activeId}
+        <div class="lost glass-dark" role="status">
+          <Icon name="warning" size={13} />
+          <span>{tab.lost === 'failed' ? t.terminal.startFailed : t.terminal.lostBar}</span>
+          <button onclick={() => reopen(tab)}>{t.terminal.reopen}</button>
+        </div>
+      {/if}
+    {/each}
+    {#if suggest}
+      <ul
+        class="suggest"
+        role="listbox"
+        aria-label={t.snippets.pickTitle}
+        bind:clientWidth={listW}
+        bind:clientHeight={listH}
+        style:left="{listLeft}px"
+        style:top="{listTop}px"
+      >
+        {#each suggest.items as it, i (it.id)}
+          <li
+            role="option"
+            aria-selected={i === suggest.index}
+            class:active={i === suggest.index}
+            onpointerdown={(e) => {
+              e.preventDefault()
+              if (suggest) use(suggest.word, it)
+            }}
+          >
+            <span class="alias">{it.alias ? `${ALIAS_PREFIX}${it.alias}` : ''}</span>
+            <span class="what">{it.name}</span>
+            <code>{it.command}</code>
+          </li>
+        {/each}
+        <li class="foot" role="presentation">{t.snippets.suggestHint}</li>
+      </ul>
     {/if}
-  {/each}
-  {#if suggest}
-    <ul
-      class="suggest"
-      role="listbox"
-      aria-label={t.snippets.pickTitle}
-      bind:clientWidth={listW}
-      bind:clientHeight={listH}
-      style:left="{listLeft}px"
-      style:top="{listTop}px"
-    >
-      {#each suggest.items as it, i (it.id)}
-        <li
-          role="option"
-          aria-selected={i === suggest.index}
-          class:active={i === suggest.index}
-          onpointerdown={(e) => {
-            e.preventDefault()
-            if (suggest) use(suggest.word, it)
-          }}
-        >
-          <span class="alias">{it.alias ? `${ALIAS_PREFIX}${it.alias}` : ''}</span>
-          <span class="what">{it.name}</span>
-          <code>{it.command}</code>
-        </li>
-      {/each}
-      <li class="foot" role="presentation">{t.snippets.suggestHint}</li>
-    </ul>
-  {/if}
-  <SessionLimitDialog
-    serverID={limited !== null ? win.serverID : null}
-    waiting={limited !== null ? { windowId: win.id, tabId: limited } : null}
-    onretry={retryLimited}
-    onclose={() => (limited = null)}
-  />
-  {#if multiline}
-    {@const m = multiline}
-    <Dialog open title={t.snippets.multilineTitle} onclose={() => (multiline = null)}>
-      <p class="ml-body">{t.snippets.multilineBody}</p>
-      <pre class="ml-text">{m.text}</pre>
-      {#snippet footer()}
-        <!-- Cancelling is the safe choice, so it has the focus. -->
-        <!-- svelte-ignore a11y_autofocus -->
-        <button type="button" class="btn" autofocus onclick={() => (multiline = null)}
-          >{t.common.cancel}</button
-        >
-        <button
-          type="button"
-          class="btn btn-primary"
-          onclick={() => {
-            multiline = null
-            m.type()
-          }}>{t.snippets.multilineInsert}</button
-        >
-      {/snippet}
-    </Dialog>
-  {/if}
-  {#if palette}
-    {#await import('./SnippetPalette.svelte') then m}
-      {#key palette}
-        <m.default
-          serverID={snippetServer}
-          serverName={activeTab?.local ? t.terminal.localTab : (server?.name ?? win.serverID)}
-          mode={palette.mode}
-          selection={palette.selection}
-          fill={palette.fill}
-          oninsert={insert}
-          onclose={closePalette}
-        />
-      {/key}
+    <SessionLimitDialog
+      serverID={limited !== null ? win.serverID : null}
+      waiting={limited !== null ? { windowId: win.id, tabId: limited } : null}
+      onretry={retryLimited}
+      onclose={() => (limited = null)}
+    />
+    {#if multiline}
+      {@const m = multiline}
+      <Dialog open title={t.snippets.multilineTitle} onclose={() => (multiline = null)}>
+        <p class="ml-body">{t.snippets.multilineBody}</p>
+        <pre class="ml-text">{m.text}</pre>
+        {#snippet footer()}
+          <!-- Cancelling is the safe choice, so it has the focus. -->
+          <!-- svelte-ignore a11y_autofocus -->
+          <button type="button" class="btn" autofocus onclick={() => (multiline = null)}
+            >{t.common.cancel}</button
+          >
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick={() => {
+              multiline = null
+              m.type()
+            }}>{t.snippets.multilineInsert}</button
+          >
+        {/snippet}
+      </Dialog>
+    {/if}
+    {#if palette}
+      {#await import('./SnippetPalette.svelte') then m}
+        {#key palette}
+          <m.default
+            serverID={snippetServer}
+            serverName={activeTab?.local ? t.terminal.localTab : (server?.name ?? win.serverID)}
+            mode={palette.mode}
+            selection={palette.selection}
+            fill={palette.fill}
+            oninsert={insert}
+            onclose={closePalette}
+          />
+        {/key}
+      {/await}
+    {/if}
+  </div>
+  {#if desktop && side}
+    {#await import('./TerminalSide.svelte') then panel}
+      <panel.default
+        {win}
+        bind:width={sideWidth}
+        bind:commands
+        {toggleSide}
+        local={!!activeTab?.local}
+      >
+        {#snippet saved()}
+          {#key activeTab?.session ?? activeId}
+            <panel.Commands
+              serverID={snippetServer}
+              enabled={!!activeTab && !activeTab.startInput && (!hasRuntime || !!activeTab.session)}
+              ontype={(text, run) => {
+                const tab = activeTab
+                if (!tab || tab.startInput || (hasRuntime && !tab.session)) return
+                const term = terms.get(tab.id)
+                term?.paste(text)
+                if (run) term?.input('\r')
+                term?.focus()
+              }}
+            />
+          {/key}
+        {/snippet}
+      </panel.default>
     {/await}
   {/if}
 </div>
 
 <style>
+  .workspace {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  .add[aria-expanded='true'] {
+    background: var(--tab-active-dark);
+    color: var(--fg-on-dark);
+  }
+
   /* The tabs give way first when the title bar is narrow: they scroll, the status does not shrink. */
   .tabs {
     flex: 1 1 0;
@@ -939,6 +1001,7 @@
   }
 
   .screen {
+    min-width: 0;
     position: relative;
     flex: 1;
     min-height: 0;

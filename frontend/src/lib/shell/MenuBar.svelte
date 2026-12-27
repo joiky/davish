@@ -79,7 +79,7 @@
   <nav class="left" aria-label={t.menubar.label}>
     <SystemMenu />
     <ServerPicker />
-    {#each menus as menu (menu.id === 'commands' ? menu.id + serverId : menu.id)}
+    {#each menus as menu (menu.id)}
       <MenuDropdown
         {menu}
         open={openId === menu.id}

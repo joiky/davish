@@ -18,7 +18,7 @@
   import { backend } from './backend'
   import { Conversation, oneLine, type Part } from './conversation.svelte'
 
-  let { win }: AppProps = $props()
+  let { win, embedded = false }: AppProps & { embedded?: boolean } = $props()
   const a = t.assistant
 
   const server = $derived(servers.list.find((s) => s.id === win.serverID))
@@ -119,18 +119,22 @@
       .join(', ')
 </script>
 
-<TitleBar>
-  <span class="title">{server ? a.about(server.name) : win.title}</span>
-  <button
-    class="tool"
-    aria-label={a.newChat}
-    title={a.newChat}
-    disabled={chat.turns.length === 0}
-    onclick={newChat}
-  >
-    <Icon name="plus" size={15} strokeWidth={2.2} />
-  </button>
-</TitleBar>
+{#if !embedded}
+  <TitleBar>
+    <span class="title">{server ? a.about(server.name) : win.title}</span>
+    <button
+      class="tool"
+      aria-label={a.newChat}
+      title={a.newChat}
+      disabled={chat.turns.length === 0}
+      onclick={newChat}
+    >
+      <Icon name="plus" size={15} strokeWidth={2.2} />
+    </button>
+  </TitleBar>
+{:else if chat.turns.length}
+  <button class="btn btn-sm" onclick={newChat}>{a.newChat}</button>
+{/if}
 
 {#snippet codeBlock(text: string)}
   {@const line = oneLine(text)}
@@ -304,6 +308,8 @@
   }
 
   .body {
+    overflow: auto;
+    color: var(--fg);
     flex: 1;
     min-height: 0;
     display: flex;
@@ -312,6 +318,7 @@
   }
 
   .setup {
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -335,6 +342,7 @@
   }
 
   .notice {
+    flex-wrap: wrap;
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -573,6 +581,7 @@
   }
 
   .composer textarea {
+    min-width: 0;
     flex: 1;
     resize: none;
     min-height: 44px;

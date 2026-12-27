@@ -176,6 +176,17 @@ describe('suggestFor', () => {
 })
 
 describe('commandGroups', () => {
+  it('reverses both levels, filters by server and keeps a command in all its groups', () => {
+    const first = s('1', 'Alpha', 'a', 'pwd', ['Zulu', 'Beta', 'beta'])
+    const last = s('2', 'Zulu', '', 'pwd', ['Beta'])
+    const rows = [first, last, s('3', 'Other', 'b'), s('4', 'Excluded')]
+    expect(commandGroups(rows, 'a', 'pwd', true)).toEqual([
+      { tag: 'Zulu', commands: [first] },
+      { tag: 'Beta', commands: [last, first] },
+    ])
+    expect(commandGroups(rows, 'a', 'pwd')[0]?.commands).toEqual([first, last])
+    expect(rows[0]).toBe(first)
+  })
   it('groups visible commands by every distinct tag and keeps names sorted', () => {
     const shared = s('1', 'A', '', 'pwd', ['Web', 'web', 'Logs'])
     const local = s('2', 'B', 'a', 'ls', ['web'])

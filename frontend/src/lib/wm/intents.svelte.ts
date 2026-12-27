@@ -36,7 +36,7 @@ class WindowRequests<R extends { serverID: string; windowId?: string }> {
 
 /** Default window sizes the registry shares, for apps opened from here. */
 export const TRANSFERS_SIZE = { w: 460, h: 360 }
-export const TERMINAL_SIZE = { w: 720, h: 470 }
+export const TERMINAL_SIZE = { w: 1020, h: 540 }
 export const EDITOR_SIZE = { w: 720, h: 500 }
 export const LOGS_SIZE = { w: 820, h: 500 }
 export const AUDIT_SIZE = { w: 620, h: 440 }

@@ -10,8 +10,14 @@ export function tagsOn(list: readonly Snippet[], serverID: string): string[] {
   return [...seen.values()].sort((a, b) => a.localeCompare(b))
 }
 
-export function commandGroups(list: readonly Snippet[], serverID: string) {
-  const rows = visibleOn(list, serverID)
+export function commandGroups(
+  list: readonly Snippet[],
+  serverID: string,
+  query = '',
+  descending = false,
+) {
+  const rows = visibleOn(list, serverID, query).sort((a, b) => a.name.localeCompare(b.name))
+  if (descending) rows.reverse()
   const groups = new Map<string, { tag: string; commands: Snippet[] }>()
   for (const row of rows) {
     const tags = row.tags?.map((tag) => tag.trim()).filter(Boolean) ?? []
@@ -27,7 +33,8 @@ export function commandGroups(list: readonly Snippet[], serverID: string) {
       group.commands.push(row)
     }
   }
-  return [...groups.values()].sort((a, b) => a.tag.localeCompare(b.tag))
+  const sorted = [...groups.values()].sort((a, b) => a.tag.localeCompare(b.tag))
+  return descending ? sorted.reverse() : sorted
 }
 
 /** Tags typed as "docker, deploy": trimmed, no empty ones, no case duplicates. */

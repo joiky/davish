@@ -10,6 +10,7 @@ export interface IconDef {
 
 export const icons = {
   terminal: {"viewBox":"0 0 24 24","nodes":[["g",{"fill":"none","stroke":"currentColor","stroke-linecap":"round","stroke-linejoin":"round","stroke-width":2},[["path",{"d":"m4 17 6-6-6-6m8 14h8"}]]]]},
+  sidebar: {"viewBox":"0 0 24 24","nodes":[["g",{"fill":"none","stroke":"currentColor","stroke-linecap":"round","stroke-linejoin":"round","stroke-width":2},[["rect",{"width":18,"height":18,"x":3,"y":3,"rx":2}],["path",{"d":"M15 3v18"}]]]]},
   files: {"viewBox":"0 0 24 24","nodes":[["g",{"fill":"none","stroke":"currentColor","stroke-linecap":"round","stroke-linejoin":"round","stroke-width":2},[["path",{"d":"M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"}]]]]},
   monitor: {"viewBox":"0 0 24 24","nodes":[["g",{"fill":"none","stroke":"currentColor","stroke-linecap":"round","stroke-linejoin":"round","stroke-width":2},[["path",{"d":"M22 12h-4l-3 9L9 3l-3 9H2"}]]]]},
   services: {"viewBox":"0 0 24 24","nodes":[["g",{"fill":"none","stroke":"currentColor","stroke-linecap":"round","stroke-linejoin":"round","stroke-width":2},[["path",{"d":"M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5"}]]]]},

@@ -5,6 +5,7 @@ const KEY = 'snippets'
 
 /** A command to save, handed to the Saved commands window by another app. */
 export interface SnippetDraft {
+  tags?: string
   command: string
   serverID: string
 }

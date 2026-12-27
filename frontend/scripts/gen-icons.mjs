@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 // matching .claude/docs/DESIGN.md.
 const ICONS = {
   terminal: 'FiTerminal',
+  sidebar: 'LuPanelRight',
   files: 'FiFolder',
   monitor: 'FiActivity',
   services: 'FiLayers',

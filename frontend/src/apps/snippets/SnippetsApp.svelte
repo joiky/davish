@@ -50,12 +50,12 @@
   )
   const canSave = $derived(name.trim() !== '' && command.trim() !== '' && !clash)
 
-  function open(x?: Snippet, draft?: { command: string; serverID: string }) {
+  function open(x?: Snippet, draft?: { command: string; serverID: string; tags?: string }) {
     editing = x?.id ?? ''
     name = x?.name ?? (draft ? draft.command.slice(0, 40) : '')
     command = x?.command ?? draft?.command ?? ''
     shared = x ? x.serverID === '' : false
-    tags = (x?.tags ?? []).join(', ')
+    tags = draft?.tags ?? (x?.tags ?? []).join(', ')
     alias = x?.alias ?? ''
     requestAnimationFrame(() => nameInput?.select())
   }
@@ -82,7 +82,7 @@
   // Command log's "Save as a command" hands a draft over.
   $effect(() => {
     const d = snippets.draft
-    if (!d) return
+    if (!d || (d.serverID || servers.activeId) !== win.serverID) return
     untrack(() => {
       snippets.draft = null
       open(undefined, d)

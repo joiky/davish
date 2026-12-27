@@ -8,7 +8,6 @@ import { t } from '../i18n'
 import { notifications } from '../stores/notifications.svelte'
 import { appLock } from '../stores/lock.svelte'
 import { servers } from '../stores/servers.svelte'
-import { snippets } from '../stores/snippets.svelte'
 import { settings } from '../stores/settings.svelte'
 import { ui } from '../stores/ui.svelte'
 import { updates } from '../stores/updates.svelte'
@@ -252,16 +251,6 @@ export function buildMenus(): Menu[] {
       ],
     },
   )
-
-  if (
-    server?.state === 'connected' &&
-    server.protocol !== 'sftp' &&
-    server.protocol !== 'rdp' &&
-    snippets.list.some((s) => !s.serverID || s.serverID === id)
-  ) {
-    // The tag submenus are built on demand, outside the keyboard shortcut registry.
-    menus.push({ id: 'commands', label: t.snippets.commandsMenu, items: [] })
-  }
 
   menus.push(
     {
