@@ -4030,6 +4030,12 @@ const pt = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: 'Tarefas do terminal',
+    taskHint:
+      'Cada linha abre uma aba SSH separada. Um servidor pode ser escolhido várias vezes. Deixe a tarefa em branco para abrir apenas o shell. Perguntas e resultados vão para o provedor selecionado.',
+    taskPrompt: 'Tarefa para este terminal',
+    addTask: 'Duplicar última tarefa',
+    startTasks: 'Iniciar em paralelo',
     openTerminal: 'Abrir terminal',
     opened: 'O terminal do Davish está aberto. A conversa está ligada à barra lateral.',
     linkFailed:

@@ -3806,6 +3806,12 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: '多终端任务',
+    taskHint:
+      '每行打开一个独立的 SSH 标签页，可以重复选择同一台服务器。留空只打开终端。每个任务的问题和工具结果会发给所选提供商。',
+    taskPrompt: '此终端的任务',
+    addTask: '复制最后一项',
+    startTasks: '并行启动',
     openTerminal: '打开终端',
     opened: '已打开 Davish 终端，对话已同步到右侧栏。',
     linkFailed: '无法绑定远程终端，请检查连接和可用的 SSH 会话数。',

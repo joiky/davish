@@ -4034,6 +4034,12 @@ const es = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: 'Tareas de terminal',
+    taskHint:
+      'Cada fila abre una pestaña SSH independiente. Puedes repetir el servidor. Deja la tarea en blanco para abrir solo la terminal. Las preguntas y los resultados se envían al proveedor elegido.',
+    taskPrompt: 'Tarea para esta terminal',
+    addTask: 'Duplicar la última tarea',
+    startTasks: 'Iniciar en paralelo',
     openTerminal: 'Abrir terminal',
     opened: 'La terminal de Davish está abierta. El chat está vinculado a su barra lateral.',
     linkFailed:

@@ -3956,6 +3956,12 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: 'Terminal tasks',
+    taskHint:
+      'Each row opens a separate SSH tab. Choose the same server more than once if needed. Leave the task blank to open only a shell. Each question and its results go to the selected provider.',
+    taskPrompt: 'Task for this terminal',
+    addTask: 'Duplicate last task',
+    startTasks: 'Start in parallel',
     openTerminal: 'Open terminal',
     opened: 'The Davish terminal is open. This chat is linked to its sidebar.',
     linkFailed:

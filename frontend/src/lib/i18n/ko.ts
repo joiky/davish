@@ -3939,6 +3939,12 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: 'Tâches du terminal',
+    taskHint:
+      'Chaque ligne ouvre un onglet SSH distinct. Un serveur peut être choisi plusieurs fois. Laissez la tâche vide pour ouvrir uniquement le shell. Questions et résultats sont envoyés au fournisseur choisi.',
+    taskPrompt: 'Tâche pour ce terminal',
+    addTask: 'Dupliquer la dernière tâche',
+    startTasks: 'Lancer en parallèle',
     openTerminal: 'Ouvrir le terminal',
     opened: 'Le terminal Davish est ouvert. La conversation est liée à sa barre latérale.',
     linkFailed:

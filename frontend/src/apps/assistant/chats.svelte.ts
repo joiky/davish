@@ -10,6 +10,7 @@ import { settings } from '../../lib/stores/settings.svelte'
 import { tabKey, terminalTabs } from '../../lib/stores/terminalTabs.svelte'
 import { openApp } from '../../lib/shell/menuModel.svelte'
 import { connected, linkTerminal, wantsTerminal } from './targets'
+import { Task, type TaskInput, batchLimit, requestedTabs } from './taskGroup.svelte'
 import { backend } from './backend'
 import { Conversation } from './conversation.svelte'
 
@@ -27,6 +28,7 @@ export class Thread extends Conversation {
   draft = $state('')
   name = $state('')
   archived = $state(false)
+  provisional = $state(false)
   generation = 0
 
   constructor(serverID: string, tab: string, provider: Provider | null) {
@@ -54,6 +56,9 @@ interface Review {
 
 export class Chats {
   reviews = $state<Review[]>([])
+  groups = $state<Task[][]>([])
+  expanded = $state(true)
+  private opening = new SvelteMap<Thread, Task[]>()
   private actions = new SvelteMap<string, Thread>()
   threads = $state<Thread[]>([])
   selected = $state<Thread | null>(null)
@@ -69,7 +74,9 @@ export class Chats {
   }
 
   current(serverID: string, tab: string) {
-    return this.threads.find((x) => !x.archived && x.serverID === serverID && x.tab === tab)
+    return this.threads.find(
+      (x) => !x.archived && !x.provisional && x.serverID === serverID && x.tab === tab,
+    )
   }
 
   create(serverID: string, tab = '', select = true, provider = this.preferred) {
@@ -103,13 +110,79 @@ export class Chats {
     }
   }
 
-  async ask(chat: Thread, text: string) {
+  startTasks(inputs: TaskInput[], provider: Provider, parent?: Thread) {
+    if (!inputs.length || inputs.length > batchLimit) return Promise.resolve([])
+    const group = inputs.map(({ serverID, prompt }) => {
+      const thread = new Thread(serverID, '', provider)
+      thread.provisional = true
+      this.threads.unshift(thread)
+      return new Task(thread, prompt.trim())
+    })
+    this.groups.unshift(group)
+    this.expanded = true
+    if (parent) this.opening.set(parent, group)
+    const started = Promise.all(group.map((task) => this.startTask(task)))
+    openApp('assistant')
+    return started.then(() => {
+      if (parent) this.opening.delete(parent)
+      return group
+    })
+  }
+
+  private async startTask(task: Task) {
+    const chat = task.chat
+    const ok = await this.openTerminal(chat, chat.generation, undefined, false).catch(() => false)
+    task.starting = false
+    chat.provisional = false
+    if (!ok || task.cancelled || chat.archived) {
+      task.failed = !task.cancelled
+      if (!chat.tab) {
+        chat.archived = true
+        this.threads = this.threads.filter((x) => x !== chat)
+      }
+      return
+    }
+    if (task.prompt && !wantsTerminal(task.prompt)) {
+      const sent = this.ask(chat, task.prompt, true)
+      task.turn = chat.turns.at(-1)
+      await sent
+    }
+  }
+
+  cancelTask(task: Task) {
+    if (!task.busy) return
+    task.cancelled = true
+    this.stop(task.chat)
+  }
+
+  async ask(chat: Thread, text: string, fromTask = false) {
     text = text.trim()
     if (!text || !chat.provider || chat.busy || chat.archived) return
     const generation = ++chat.generation
     chat.draft = ''
     chat.ask(text)
     try {
+      const count = fromTask ? 0 : requestedTabs(text)
+      if (count > 1) {
+        const tasks = await this.startTasks(
+          Array.from({ length: count }, () => ({ serverID: chat.serverID, prompt: '' })),
+          chat.provider,
+          chat,
+        )
+        if (chat.generation !== generation) return
+        const opened = tasks.filter((t) => t.chat.tab).length
+        const answer = chat.turns.at(-1)
+        if (!answer || !opened) {
+          chat.fail(t.assistant.linkFailed)
+          return
+        }
+        answer.parts.push({
+          kind: 'text',
+          text: t.assistant.tasks + ' · ' + t.servers.run.state.done + ' ' + opened + '/' + count,
+        })
+        answer.busy = false
+        return
+      }
       if (wantsTerminal(text)) {
         const ok = await this.openTerminal(chat, generation)
         if (chat.generation !== generation) return
@@ -154,6 +227,7 @@ export class Chats {
           this.threads = this.threads.filter((x) => x !== prev)
           if (this.selected === prev) this.selected = chat
         }
+        chat.provisional = false
         chat.tab = key
         return true
       },
@@ -215,6 +289,8 @@ export class Chats {
   }
 
   stop(chat: Thread) {
+    for (const task of this.opening.get(chat) ?? []) this.cancelTask(task)
+    this.opening.delete(chat)
     for (const [id, owner] of this.actions) if (owner === chat) this.reply(id)
     chat.generation++
     chat.stop()

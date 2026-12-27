@@ -117,3 +117,70 @@ describe('Davish terminal actions', () => {
     }
   })
 })
+
+describe('multiple terminal tasks', () => {
+  it('runs each request on a fresh tab, including two on one server', async () => {
+    const api = fixture().api
+    let n = 0
+    api.start.mockImplementation(async () => 'session' + ++n)
+    let tabs = 0
+    const hub = new Chats(api, async (server, tab, bind) => {
+      expect(tab).toBe('')
+      return bind(server + ++tabs)
+    })
+    const parent = hub.create('a', '', true, 'codex')
+    const tasks = await hub.startTasks(
+      [
+        { serverID: 'a', prompt: 'one' },
+        { serverID: 'a', prompt: 'two' },
+        { serverID: 'b', prompt: 'three' },
+      ],
+      'codex',
+    )
+    expect(hub.current('a', '')).toBe(parent)
+    expect(tasks.map((t) => t.chat.tab)).toEqual(['a1', 'a2', 'b3'])
+    expect(api.send.mock.calls).toEqual([
+      ['session1', 'one'],
+      ['session2', 'two'],
+      ['session3', 'three'],
+    ])
+    hub.cancelTask(tasks[0]!)
+    expect(api.stop).toHaveBeenCalledExactlyOnceWith('session1')
+    hub.receive({ session: 'session3', kind: 'text', text: 'third result' })
+    hub.receive({ session: 'session3', kind: 'done' })
+    expect(tasks.map((t) => t.status)).toEqual(['stopped', 'running', 'done'])
+    expect(tasks.map((t) => t.result)).toEqual(['', '', 'third result'])
+    await hub.ask(tasks[2]!.chat, 'follow-up')
+    expect(tasks[2]?.result).toBe('third result')
+    expect(tasks[2]?.busy).toBe(false)
+  })
+  it('counts only successfully attached shells and never starts a model for blank tasks', async () => {
+    const { api } = fixture()
+    let i = 0
+    const hub = new Chats(api, async (_, __, bind) => ++i !== 2 && bind('tab' + i))
+    const c = hub.create('one', '', true, 'agy')
+    await hub.ask(c, '打开三个终端')
+    expect(hub.groups[0]?.map((x) => x.status)).toEqual(['done', 'failed', 'done'])
+    expect(c.turns[1]?.parts[0]).toMatchObject({
+      kind: 'text',
+      text: expect.stringContaining('2/3'),
+    })
+    expect(api.start).not.toHaveBeenCalled()
+    await hub.ask(c, 'open two terminals')
+    expect(hub.groups[0]).toHaveLength(2)
+    expect(hub.groups[1]).toHaveLength(3)
+  })
+  it('does not send a late task cancelled while the PTY was starting', async () => {
+    const { api } = fixture()
+    const hub = new Chats(api, async (_, __, bind) => {
+      await Promise.resolve()
+      return bind('late')
+    })
+    const started = hub.startTasks([{ serverID: 's', prompt: 'question' }], 'claude')
+    hub.cancelTask(hub.groups[0]![0]!)
+    const [task] = await started
+    expect(task?.status).toBe('stopped')
+    expect(task?.chat.tab).toBe('')
+    expect(api.send).not.toHaveBeenCalled()
+  })
+})

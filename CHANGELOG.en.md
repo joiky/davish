@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- Run independent AI tasks in parallel across SSH tabs on the same or different connected servers. Follow each reply, jump to its tab or cancel a task from the Dock.
 - Ask the Dock assistant to open a linked SSH terminal. Review each requested diagnostic, see its result in both views and take over at any time.
 - One global AI window follows workspace changes. Share a conversation with a terminal tab, quote selected text and revisit named chats until Davish quits.
 - The assistant supports Google Antigravity CLI (agy) with local sign-in through agy login.

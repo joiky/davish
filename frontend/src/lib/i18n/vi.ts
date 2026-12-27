@@ -3923,6 +3923,12 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: 'Tác vụ Terminal',
+    taskHint:
+      'Mỗi dòng mở một thẻ SSH riêng. Có thể chọn lại cùng máy chủ. Để trống nếu chỉ muốn mở shell. Câu hỏi và kết quả từng tác vụ được gửi đến nhà cung cấp đã chọn.',
+    taskPrompt: 'Tác vụ cho thẻ này',
+    addTask: 'Nhân đôi dòng cuối',
+    startTasks: 'Chạy song song',
     openTerminal: 'Mở Terminal',
     opened: 'Đã mở Terminal của Davish và đồng bộ cuộc trò chuyện với thanh bên.',
     linkFailed: 'Không thể kết nối shell từ xa. Kiểm tra kết nối và số phiên SSH khả dụng.',

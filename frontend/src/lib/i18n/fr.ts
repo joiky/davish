@@ -4062,6 +4062,12 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: 'Terminal-Aufgaben',
+    taskHint:
+      'Jede Zeile öffnet einen eigenen SSH-Tab. Ein Server kann mehrfach vorkommen. Ohne Aufgabe öffnet sich nur die Shell. Fragen und Ergebnisse gehen an den gewählten Anbieter.',
+    taskPrompt: 'Aufgabe für dieses Terminal',
+    addTask: 'Letzte Aufgabe kopieren',
+    startTasks: 'Parallel starten',
     openTerminal: 'Terminal öffnen',
     opened: 'Das Davish-Terminal ist geöffnet. Der Chat ist mit der Seitenleiste verbunden.',
     linkFailed: 'Remote-Shell nicht verfügbar. Verbindung und freie SSH-Sitzungen prüfen.',

@@ -19,6 +19,7 @@
   import TitleBar from '../../lib/wm/TitleBar.svelte'
   import MarkdownView from '../files/MarkdownView.svelte'
   import type { AppProps } from '../types'
+  import Tasks from './Tasks.svelte'
   import { backend } from './backend'
   import { oneLine, type Part } from './conversation.svelte'
 
@@ -289,6 +290,9 @@
         ><Icon name={renaming ? 'check' : 'rename'} size={12} /></button
       >
     </div>
+    {#if provider && !info?.problem}
+      <Tasks {chat} {targets} {provider} />
+    {/if}
   {/if}
   {#if provider}
     <div class="provider">

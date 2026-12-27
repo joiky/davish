@@ -4071,6 +4071,12 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    tasks: '터미널 작업',
+    taskHint:
+      '각 행마다 별도의 SSH 탭이 열립니다. 같은 서버를 여러 번 선택할 수 있습니다. 비워 두면 셸만 열립니다. 질문과 결과는 선택한 제공자에게 전송됩니다.',
+    taskPrompt: '이 터미널에서 할 작업',
+    addTask: '마지막 작업 복제',
+    startTasks: '동시에 시작',
     openTerminal: '터미널 열기',
     opened: 'Davish 터미널이 열리고 사이드바에 대화가 연결되었습니다.',
     linkFailed: '원격 셸을 연결할 수 없습니다. 연결과 사용 가능한 SSH 세션을 확인하세요.',
