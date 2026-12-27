@@ -27,6 +27,9 @@ const (
 
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(fakeEnv); mode != "" {
+		if mode == Agy {
+			os.Exit(fakeAgy())
+		}
 		if mode == Codex {
 			os.Exit(fakeCodex())
 		}

@@ -1,7 +1,11 @@
 // Typed wrappers for the Assistant bindings (internal/app/assistant.go).
 import * as App from '../../../wailsjs/go/app/App'
 
-export const providers = { codex: 'Codex', claude: 'Claude Code' } as const
+export const providers = {
+  codex: 'Codex',
+  claude: 'Claude Code',
+  agy: 'Antigravity (agy)',
+} as const
 export type Provider = keyof typeof providers
 export interface AssistantInfo {
   path: string

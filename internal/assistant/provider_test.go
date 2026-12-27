@@ -113,7 +113,7 @@ func TestInstalledProviderProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := New(Config{Home: home})
-	for _, provider := range []string{Codex, Claude} {
+	for _, provider := range []string{Codex, Claude, Agy} {
 		info := m.Probe(t.Context(), provider, "")
 		if info.Problem != "" && info.Problem != "signedOut" {
 			t.Errorf("%s: %s", provider, info.Problem)

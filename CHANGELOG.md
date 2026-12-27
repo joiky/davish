@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Trợ lý hỗ trợ Google Antigravity CLI (agy) và đăng nhập cục bộ bằng agy login.
 - Trợ lý trên Dock và thanh bên Terminal cho chọn Codex hoặc Claude Code, đăng nhập qua CLI trên máy bạn và đọc máy chủ đã chọn.
 - Nút sao chép trong menu máy chủ mở bản sao để chỉnh sửa với tên có thêm đuôi `-copy`.
 - **Thanh bên Terminal** có tab trò chuyện và lệnh đã lưu. Tìm, thu gọn theo thẻ và sắp xếp hai chiều ngay trong tab hiện tại.

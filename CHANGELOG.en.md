@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- The assistant supports Google Antigravity CLI (agy) with local sign-in through agy login.
 - Choose Codex or Claude Code from the Dock or Terminal sidebar. Use local CLI sign-in and inspect the selected server with Davish tools.
 - The copy button in the server picker opens an editable duplicate with `-copy` appended to its name.
 - **Terminal sidebar** replaces the Commands menu with searchable, collapsible tags, reversible sorting and a chat tab. Type or run a command in the current tab.

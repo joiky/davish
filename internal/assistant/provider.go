@@ -23,6 +23,7 @@ import (
 const (
 	Claude = "claude"
 	Codex  = "codex"
+	Agy    = "agy"
 )
 
 func providerPath(name, home string, look func(string) (string, error)) string {
@@ -69,7 +70,7 @@ func (m *Manager) Probe(ctx context.Context, provider, override string) Info {
 		if _, err := m.probe(ctx, info.Path, "auth", "status", "--json"); err != nil {
 			info.Problem = "signedOut"
 		}
-	case Codex:
+	case Codex, Agy:
 		info.Path = providerPath(provider, m.cfg.Home, m.cfg.LookPath)
 		if info.Path == "" {
 			return Info{Problem: "notFound"}
@@ -79,17 +80,30 @@ func (m *Manager) Probe(ctx context.Context, provider, override string) Info {
 			return Info{Problem: "broken"}
 		}
 		info.Version = firstLine(string(v))
-		help, err := m.probe(ctx, info.Path, "exec", "--help")
+		if provider == Agy {
+			info.Version = "agy " + info.Version
+		}
+		helpArgs := []string{"exec", "--help"}
+		flags := []string{"--disable", "--ignore-user-config", "--ephemeral", "--sandbox", "--json", "--no-subagents", "--no-read-memories", "--web-search"}
+		if provider == Agy {
+			helpArgs = []string{"--help"}
+			flags = []string{"--input-format", "--output-format", "--settings", "--disable-slash-commands", "--no-server", "--mode", "--sandbox"}
+		}
+		help, err := m.probe(ctx, info.Path, helpArgs...)
 		if err != nil {
 			return Info{Problem: "broken"}
 		}
-		for _, f := range []string{"--disable", "--ignore-user-config", "--ephemeral", "--sandbox", "--json", "--no-subagents", "--no-read-memories", "--web-search"} {
+		for _, f := range flags {
 			if !hasFlag(string(help), f) {
 				return Info{Problem: "unsupported"}
 			}
 		}
-		if _, err = m.probe(ctx, info.Path, "login", "status"); err != nil {
-			info.Problem = "signedOut"
+		// agy has no offline login-status command. Its own login stays
+		// available; a failed turn invites the user to check their account.
+		if provider == Codex {
+			if _, err = m.probe(ctx, info.Path, "login", "status"); err != nil {
+				info.Problem = "signedOut"
+			}
 		}
 	default:
 		return Info{Problem: "unsupported"}
@@ -236,10 +250,21 @@ func readTool(ctx context.Context, tools []mcp.Tool, serverID, text string, emit
 var errProvider = errors.New("assistant: provider did not return an answer")
 
 func (m *Manager) complete(ctx context.Context, provider, exe, work, prompt string) (string, error) {
-	if provider != Codex {
+	var args []string
+	switch provider {
+	case Codex:
+		args = []string{"exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--no-read-memories", "--no-subagents", "--sandbox", "read-only", "--disable", "shell_tool", "--disable", "unified_exec", "--disable", "hooks", "--web-search", "disabled", "-"}
+
+	case Agy:
+		args = []string{"--input-format", "stream-json", "--output-format", "stream-json", "--mode", "plan", "--no-server", "--sandbox", "--disable-slash-commands", "--settings", agySettings}
+		b, err := json.Marshal(map[string]any{"event": "user", "message": map[string]string{"content": prompt}})
+		if err != nil {
+			return "", errProvider
+		}
+		prompt = string(b) + "\n"
+	default:
 		return "", errProvider
 	}
-	args := []string{"exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--no-read-memories", "--no-subagents", "--sandbox", "read-only", "--disable", "shell_tool", "--disable", "unified_exec", "--disable", "hooks", "--web-search", "disabled", "-"}
 	cmd := exec.CommandContext(ctx, exe, args...) //nolint:gosec // verified provider, fixed flags, stdin only
 	cmd.Dir = work
 	cmd.Env = Env(m.cfg.Environ(), exe, m.cfg.Home)
@@ -251,6 +276,9 @@ func (m *Manager) complete(ctx context.Context, provider, exe, work, prompt stri
 	cmd.Stdout = out
 	if err := cmd.Run(); err != nil || out.full {
 		return "", errProvider
+	}
+	if provider == Agy {
+		return agyAnswer(&out.Buffer)
 	}
 	return codexAnswer(&out.Buffer)
 }
