@@ -171,6 +171,8 @@ export interface NotifyNew {
    */
   value: number
   threshold: number
+  /** Keep the alert in the notification center without a banner. */
+  silent?: boolean
   /** Mount path, for disk-high. */
   mount?: string
   /** The unit, container or certificate file of a health alert. */

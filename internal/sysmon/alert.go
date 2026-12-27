@@ -33,6 +33,8 @@ type Alert struct {
 	Mount     string  `json:"mount,omitempty"`
 	// Target is the unit or container of a health alert.
 	Target string `json:"target,omitempty"`
+	// Silent keeps a pre-existing failure in the notification center without a banner.
+	Silent bool `json:"silent,omitempty"`
 }
 
 // rearmMargin is how far under its threshold a reading must fall before it

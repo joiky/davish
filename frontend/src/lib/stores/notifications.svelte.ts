@@ -135,7 +135,7 @@ class Notifications {
   init(nameOf: (serverID: string) => string, showLogs?: ShowLogs, showDisk?: ShowDisk): () => void {
     if (!hasRuntime) return () => {}
     const stopNew = onNotifyNew((p) =>
-      this.add(describe(p, nameOf(p.serverID), Date.now(), showLogs, showDisk)),
+      this.add(describe(p, nameOf(p.serverID), Date.now(), showLogs, showDisk), p.silent),
     )
     const stopClear = onNotifyClear((p) => this.dismiss(p.id))
     return () => {
@@ -146,10 +146,11 @@ class Notifications {
 
   /**
    * Adds n on top, replacing an earlier notification with the same id, and
-   * shows it as a banner for a few seconds.
+   * shows it as a banner for a few seconds unless silent.
    */
-  add(n: Notification) {
+  add(n: Notification, silent = false) {
     this.list = [n, ...this.list.filter((x) => x.id !== n.id)]
+    if (silent) return this.hideBanner(n.id)
     this.bannerIds = [n.id, ...this.bannerIds.filter((id) => id !== n.id)].slice(0, MAX_BANNERS)
     this.#schedule(n.id, BANNER_MS[n.level])
   }

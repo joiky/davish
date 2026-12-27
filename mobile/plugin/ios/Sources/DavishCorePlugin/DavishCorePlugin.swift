@@ -288,6 +288,7 @@ public class DavishCorePlugin: CAPPlugin, CAPBridgedPlugin {
     fileprivate func alert(_ payload: String) {
         guard let data = payload.data(using: .utf8),
               let a = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              (a["silent"] as? Bool) != true,
               let id = a["id"] as? String, let level = a["level"] as? String else { return }
         DispatchQueue.main.async {
             if UIApplication.shared.applicationState == .active || self.alertBody.isEmpty {

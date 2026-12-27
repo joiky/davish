@@ -596,6 +596,7 @@ public class DavishCorePlugin extends Plugin implements Events {
     private void alertInBackground(String payloadJSON) {
         try {
             org.json.JSONObject a = new org.json.JSONObject(payloadJSON);
+            if (a.optBoolean("silent")) return;
             if (onScreen || alertBody.isEmpty()) {
                 // Seen on screen: not told again once Davish is behind.
                 alerted.add(a.optString("id"));

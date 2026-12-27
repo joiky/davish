@@ -17,7 +17,7 @@ const (
 // healthWatch remembers what it already notified, per server, so a unit
 // that stays failed notifies once; it notifies again only after recovering.
 type healthWatch struct {
-	failed     map[string]bool // units notified and still failed
+	failed     map[string]bool // nil until the first health check, then units still failed
 	containers map[string]*containerWatch
 }
 
@@ -34,7 +34,7 @@ type restartSample struct {
 }
 
 func newHealthWatch() *healthWatch {
-	return &healthWatch{failed: map[string]bool{}, containers: map[string]*containerWatch{}}
+	return &healthWatch{containers: map[string]*containerWatch{}}
 }
 
 // resume drops restart history from before a pause in watching, which
@@ -49,22 +49,19 @@ func (w *healthWatch) resume() {
 func (w *healthWatch) check(serverID string, now float64, h *Health) []Alert {
 	var out []Alert
 
-	failed := map[string]bool{}
+	// Only the first health sample for this server is a baseline. Restarting
+	// the collector (e.g. changing its interval) must not silence new failures.
+	failed := make(map[string]bool, len(h.Failed))
 	for _, u := range h.Failed {
-		failed[u] = true
-		if !w.failed[u] {
-			w.failed[u] = true
+		if !w.failed[u] && !failed[u] {
 			out = append(out, Alert{
 				ID: serverID + ":svc:" + u, Level: "error", ServerID: serverID,
-				Kind: AlertServiceFailed, Target: u,
+				Kind: AlertServiceFailed, Target: u, Silent: w.failed == nil,
 			})
 		}
+		failed[u] = true
 	}
-	for u := range w.failed {
-		if !failed[u] {
-			delete(w.failed, u) // recovered: may notify again
-		}
-	}
+	w.failed = failed
 
 	present := map[string]bool{}
 	for _, c := range h.Containers {

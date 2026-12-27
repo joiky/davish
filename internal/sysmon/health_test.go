@@ -48,6 +48,32 @@ func TestHealthServices(t *testing.T) {
 	}
 }
 
+func TestOnlyInitialServiceFailuresAreSilent(t *testing.T) {
+	w := newHealthWatch()
+	first := w.check("s1", 0, &Health{
+		Failed:     []string{"apparmor.service", "web.service"},
+		Containers: []ContainerState{{"api", 3, "restarting"}},
+	})
+	if len(first) != 3 || !first[0].Silent || !first[1].Silent || first[2].Silent {
+		t.Fatalf("initial alerts: %+v", first)
+	}
+	w.resume()
+	next := w.check("s1", 30, &Health{Failed: []string{"web.service", "db.service"}})
+	if len(next) != 1 || next[0].Target != "db.service" || next[0].Silent {
+		t.Fatalf("new failure after resume: %+v", next)
+	}
+	again := w.check("s1", 60, &Health{Failed: []string{"apparmor.service"}})
+	if len(again) != 1 || again[0].Silent {
+		t.Fatalf("failure after recovery: %+v", again)
+	}
+
+	other := newHealthWatch()
+	other.check("s2", 0, &Health{})
+	if got := other.check("s2", 30, &Health{Failed: []string{"web.service"}}); len(got) != 1 || got[0].Silent {
+		t.Fatalf("first failure after a healthy check: %+v", got)
+	}
+}
+
 func TestHealthContainers(t *testing.T) {
 	type step struct {
 		at       float64

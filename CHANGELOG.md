@@ -15,6 +15,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 - **Widget Máy chủ**: widget mới liệt kê mọi server theo thứ tự của menu, mỗi server có chữ viết tắt trên nền màu riêng và chấm kết nối, server đang dùng có viền. Bấm để chuyển server; server còn lại mở trong hộp chuyển máy chủ. Cỡ nhỏ là một hàng chữ viết tắt, cỡ vừa có tên. Không đọc gì từ server.
 
 ### Đổi
+- Các dịch vụ đã lỗi khi kiểm tra máy chủ lần đầu chỉ hiện trong trung tâm thông báo. Lỗi mới vẫn hiện thông báo bật lên.
 - **Tệp** đổi kích thước mượt hơn khi mở thư mục lớn. Thanh bên và tên tệp giữ nguyên vị trí khi bạn kéo cạnh phải. Các cột tự điều chỉnh theo chiều rộng mới khi bạn dừng kéo hoặc thả chuột.
 - **Di chuyển và đổi kích thước cửa sổ** mượt hơn, kể cả khi Terminal đang in nhiều dữ liệu. Các biểu tượng trên Dock phóng to mà không làm thay đổi bố cục màn hình. Terminal chỉnh số hàng và cột theo kích thước cuối cùng khi thả chuột.
 - **Terminal và Nhật ký** gửi dữ liệu theo từng đợt nhỏ và ngừng chạy bộ hẹn giờ khi không có dữ liệu mới. Các tab và biểu đồ đang ẩn vẫn giữ dữ liệu mà không phải vẽ lại sau mỗi lần cập nhật.

@@ -139,6 +139,33 @@ suite('notifications', () => {
 })
 
 suite('banners', () => {
+  it('keeps initial failures and their log action without hiding later alerts', () => {
+    notifications.clear()
+    const logs = vi.fn()
+    const stop = notifications.init(() => 'web-1', logs)
+    const failure: NotifyNew = {
+      ...mem,
+      id: 's1:svc:apparmor.service',
+      kind: 'service-failed',
+      target: 'apparmor.service',
+      level: 'error',
+    }
+    try {
+      api.emit?.(mem)
+      api.emit?.({ ...failure, silent: true })
+      expect(notifications.unread).toBe(2)
+      expect(notifications.bannerIds).toEqual([mem.id])
+      notifications.list[0]?.action?.run()
+      expect(logs).toHaveBeenCalledWith('s1', { kind: 'journal', target: failure.target })
+      api.emit?.(failure)
+      expect(notifications.bannerIds).toEqual([failure.id, mem.id])
+      expect(notifications.unread).toBe(2)
+    } finally {
+      stop()
+      notifications.clear()
+    }
+  })
+
   const note = (id: string, level: 'info' | 'warn' | 'error' = 'info') => ({
     id,
     level,
