@@ -241,7 +241,9 @@
     const allowed = (appId: string) =>
       isAvailable(getApp(appId), servers.platformOf(id), servers.protocolOf(id))
     if (wm.hasLayout(id)) {
-      wm.restoreLayout(id, (appId) => (allowed(appId) ? openOptions(appId) : undefined))
+      wm.restoreLayout(id, (appId) =>
+        appId !== 'assistant' && allowed(appId) ? openOptions(appId) : undefined,
+      )
       // A layout of only shell apps leaves an SFTP-only server with nothing
       // open. Files is where that server starts.
       if (servers.sftpOnly(id) && wm.visible(id).length === 0) openFiles(id)
@@ -278,6 +280,15 @@
     if (!servers.ready || !id || !servers.list.some((s) => s.id === id) || shown.has(id)) return
     shown.add(id)
     untrack(() => showWorkspace(id))
+  })
+
+  // The assistant follows the desktop. Its chat target is independent
+  // of the window's workspace and never changes on a server switch.
+  $effect(() => {
+    const id = servers.activeId
+    if (!id) return
+    for (const win of wm.windows)
+      if (win.appId === 'assistant' && win.serverID !== id) win.serverID = id
   })
 
   // Go forgets an unused sudo password after the minutes chosen in

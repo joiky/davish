@@ -4062,6 +4062,12 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    target: 'Serveur cible',
+    serverOnly: 'Serveur seul',
+    linked: 'Discussion globale synchronisée',
+    history: 'Historique de session',
+    rename: 'Renommer la discussion',
+    quote: 'Citer la sélection du terminal',
     about: (name: string) => `À propos de ${name}`,
     newChat: 'Nouvelle conversation',
     placeholder:

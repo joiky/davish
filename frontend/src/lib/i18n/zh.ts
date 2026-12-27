@@ -3806,6 +3806,12 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    target: '目标服务器',
+    serverOnly: '仅服务器',
+    linked: '已同步全局对话',
+    history: '会话历史',
+    rename: '重命名对话',
+    quote: '引用终端选中文本',
     about: (name: string) => `关于 ${name}`,
     newChat: '新对话',
     placeholder: '询问这台服务器：为什么慢、是什么占满了磁盘…',

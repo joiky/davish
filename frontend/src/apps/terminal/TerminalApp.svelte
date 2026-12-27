@@ -26,7 +26,7 @@
   import { notifications } from '../../lib/stores/notifications.svelte'
   import { servers } from '../../lib/stores/servers.svelte'
   import { settings } from '../../lib/stores/settings.svelte'
-  import { terminalTabs } from '../../lib/stores/terminalTabs.svelte'
+  import { terminalTabs, tabKey } from '../../lib/stores/terminalTabs.svelte'
   import Icon from '../../lib/ui/Icon.svelte'
   import PopupMenu from '../../lib/ui/PopupMenu.svelte'
   import { getWindowContext } from '../../lib/wm/context'
@@ -294,8 +294,16 @@
       serverID: win.serverID,
       tabs: () =>
         tabs
-          .filter((x) => x.session && !x.local)
-          .map((x) => ({ windowId: win.id, tabId: x.id, label: title(x) })),
+          .filter((x) => (!hasRuntime || x.session) && !x.local)
+          .map((x) => ({ windowId: win.id, tabId: x.id, session: x.session, label: title(x) })),
+      reveal: (id) => {
+        if (!tabs.some((x) => x.id === id && !x.local)) return
+        activeId = id
+        side = true
+        commands = false
+        wm.focus(win.id)
+      },
+      selection: (id) => views[id]?.selection() ?? '',
       close: (id) => closeTab(id),
     }),
   )
@@ -860,6 +868,9 @@
         bind:width={sideWidth}
         bind:commands
         {toggleSide}
+        tab={activeTab && !activeTab.local && (!hasRuntime || activeTab.session)
+          ? tabKey({ windowId: win.id, tabId: activeId, session: activeTab.session })
+          : ''}
         local={!!activeTab?.local}
       >
         {#snippet saved()}

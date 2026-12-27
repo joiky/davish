@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { onDestroy, tick, untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
 
-  import { load, save } from '../../lib/stores/persist'
+  import { save } from '../../lib/stores/persist'
   import { providers, type Provider, type AssistantInfo } from '../../lib/api/assistant'
   import { copyText } from '../../lib/api/clipboard'
-  import { toUserError } from '../../lib/api/errors'
+  import { terminalTabs, tabKey } from '../../lib/stores/terminalTabs.svelte'
+  import { chats, choices } from './chats.svelte'
+  import { isAvailable, getApp } from '../registry'
   import { hasRuntime } from '../../lib/api/runtime'
   import { t } from '../../lib/i18n'
   import { openApp } from '../../lib/shell/menuModel.svelte'
@@ -17,21 +19,55 @@
   import MarkdownView from '../files/MarkdownView.svelte'
   import type { AppProps } from '../types'
   import { backend } from './backend'
-  import { Conversation, oneLine, type Part } from './conversation.svelte'
+  import { oneLine, type Part } from './conversation.svelte'
 
-  let { win, embedded = false }: AppProps & { embedded?: boolean } = $props()
+  let { win, tab = '' }: AppProps & { tab?: string } = $props()
+  const embedded = $derived(!!tab)
   const a = t.assistant
-
-  const server = $derived(servers.list.find((s) => s.id === win.serverID))
-  const connected = $derived(!hasRuntime || server?.state === 'connected')
-
-  const choices = Object.keys(providers) as Provider[]
-  const previous = load<Provider | null>('aiProvider', null)
-  let provider = $state<Provider | null>(previous && choices.includes(previous) ? previous : null)
+  const initial = untrack(() =>
+    tab
+      ? (chats.current(win.serverID, tab) ?? chats.create(win.serverID, tab, false))
+      : (chats.selected ?? chats.show(win.serverID)),
+  )
+  const chat = $derived(
+    tab ? (chats.current(win.serverID, tab) ?? initial) : (chats.selected ?? initial),
+  )
+  const provider = $derived(chat.provider)
+  const server = $derived(servers.list.find((s) => s.id === chat.serverID))
+  const connected = $derived(!chat.archived && (!hasRuntime || server?.state === 'connected'))
+  const targets = $derived(
+    servers.list.filter(
+      (s) => s.state === 'connected' && isAvailable(getApp('assistant'), s.platform, s.protocol),
+    ),
+  )
   let info = $state<AssistantInfo | null>(null)
   let cliPath = $state(untrack(() => settings.assistantCli))
-  let noticeSeen = $state(load('aiNotice', false))
   let revision = 0
+  let list = $state<HTMLElement>()
+  let copied = $state<string | null>(null)
+  let renaming = $state(false)
+
+  function reveal() {
+    const target = chat.target
+    if (!target) return
+    if (servers.activeId !== chat.serverID) servers.select(chat.serverID)
+    terminalTabs.reveal(target)
+  }
+
+  function quote() {
+    const target = chat.target
+    if (!target) return
+    const text = terminalTabs.selection(target)
+    if (text)
+      chat.draft +=
+        (chat.draft ? '\n' : '') +
+        text
+          .split('\n')
+          .map((line) => '> ' + line)
+          .join('\n') +
+        '\n'
+  }
+
   async function find() {
     const id = ++revision
     info = null
@@ -41,28 +77,17 @@
       .catch((): AssistantInfo => ({ path: '', version: '', problem: 'broken' }))
     if (id === revision) info = result
   }
-  void find()
+  $effect(() => {
+    void provider
+    untrack(() => void find())
+  })
   function choose(value: Provider | null) {
-    if (chat.busy) return
-    newChat()
-    provider = value
-    if (value) save('aiProvider', value)
-    void find()
+    chats.choose(chat, value)
   }
   function savePath() {
     if (provider === 'claude') settings.set('assistantCli', cliPath.trim())
     void find()
   }
-
-  let chat = $state(new Conversation())
-  let input = $state('')
-  let starting = false
-  let list = $state<HTMLElement>()
-  let copied = $state<string | null>(null)
-
-  $effect(() =>
-    backend.onEvent((e) => chat.apply(e.failed && !e.text ? { ...e, text: a.failed } : e)),
-  )
 
   // Follow the answer as it grows.
   $effect(() => {
@@ -72,42 +97,21 @@
     void tick().then(() => list?.scrollTo({ top: list.scrollHeight }))
   })
 
-  async function ask(text: string) {
-    text = text.trim()
-    if (!provider || !text || chat.busy || starting || !connected) return
-    input = ''
-    chat.ask(text)
-    try {
-      if (!chat.session || chat.ended) {
-        starting = true
-        chat.session = await backend.start(provider, win.serverID, settings.assistantCli)
-      }
-      await backend.send(chat.session, text)
-    } catch (e) {
-      chat.fail(toUserError(e).message)
-    } finally {
-      starting = false
-    }
+  function ask(text: string) {
+    if (connected) void chats.ask(chat, text)
   }
-
   function stop() {
-    chat.stop()
-    if (chat.session) void backend.stop(chat.session)
+    chats.stop(chat)
   }
-
   function newChat() {
-    if (chat.session && !chat.ended) void backend.stop(chat.session)
-    chat = new Conversation()
+    chats.create(chat.serverID, chat.tab, !embedded)
+    renaming = false
   }
-
-  onDestroy(() => {
-    if (chat.session && !chat.ended) void backend.stop(chat.session)
-  })
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault()
-      void ask(input)
+      ask(chat.draft)
     }
   }
 
@@ -138,14 +142,31 @@
       class="tool"
       aria-label={a.newChat}
       title={a.newChat}
-      disabled={chat.turns.length === 0}
+      disabled={chat.busy}
       onclick={newChat}
     >
       <Icon name="plus" size={15} strokeWidth={2.2} />
     </button>
   </TitleBar>
-{:else if chat.turns.length}
-  <button class="btn btn-sm" onclick={newChat}>{a.newChat}</button>
+{:else}
+  <div class="linkbar">
+    <button
+      class="btn btn-sm"
+      onclick={() => {
+        chats.selected = chat
+        openApp('assistant')
+      }}
+    >
+      <Icon name="maximize" size={12} />{chats.selected === chat ? a.linked : t.apps.assistant}
+    </button>
+    <button
+      class="btn btn-sm"
+      disabled={chat.busy}
+      title={a.newChat}
+      aria-label={a.newChat}
+      onclick={newChat}><Icon name="plus" size={12} /></button
+    >
+  </div>
 {/if}
 
 {#snippet codeBlock(text: string)}
@@ -158,7 +179,13 @@
         {copied === text ? a.copied : a.copy}
       </button>
       {#if line}
-        <button class="btn btn-sm" onclick={() => openTerminalAt(win.serverID, undefined, line)}>
+        <button
+          class="btn btn-sm"
+          onclick={() => {
+            if (servers.activeId !== chat.serverID) servers.select(chat.serverID)
+            openTerminalAt(chat.serverID, undefined, line)
+          }}
+        >
           <Icon name="terminal" size={12} />
           {t.common.runInTerminal}
         </button>
@@ -168,16 +195,86 @@
 {/snippet}
 
 <div class="body">
+  {#if !embedded}
+    <div class="routing">
+      <select
+        class="input"
+        aria-label={a.target}
+        value={chat.serverID}
+        onchange={(e) => chats.show(e.currentTarget.value)}
+      >
+        {#if !targets.some((s) => s.id === chat.serverID)}
+          <option value={chat.serverID} disabled>{server?.name ?? chat.serverID}</option>
+        {/if}
+        {#each targets as s (s.id)}
+          <option value={s.id}>{s.name}</option>
+        {/each}
+      </select>
+      <select
+        class="input"
+        aria-label={t.apps.terminal}
+        value={chat.tab}
+        onchange={(e) => chats.show(chat.serverID, e.currentTarget.value)}
+      >
+        <option value="">{a.serverOnly}</option>
+        {#each terminalTabs.of(chat.serverID) as tb, i (tabKey(tb))}
+          <option value={tabKey(tb)}>{i + 1} · {tb.label}</option>
+        {/each}
+      </select>
+      {#if chat.target}
+        <button
+          class="btn btn-sm"
+          title={t.apps.terminal}
+          aria-label={t.apps.terminal}
+          onclick={reveal}><Icon name="terminal" size={13} /></button
+        >
+      {/if}
+      {#if renaming}
+        <input
+          class="input"
+          aria-label={a.rename}
+          maxlength="70"
+          bind:value={chat.name}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' || e.key === 'Escape') renaming = false
+          }}
+        />
+      {:else}
+        <select
+          class="input"
+          aria-label={a.history}
+          value={chat.id}
+          onchange={(e) => {
+            const found = chats.threads.find((x) => x.id === Number(e.currentTarget.value))
+            if (found) chats.selected = found
+          }}
+        >
+          {#each chats.threads.filter((x) => x === chat || x.turns.length || x.name || x.draft) as c (c.id)}
+            <option value={c.id}
+              >{servers.list.find((x) => x.id === c.serverID)?.name ?? c.serverID} · {c.label}</option
+            >
+          {/each}
+        </select>
+      {/if}
+      <button
+        class="btn btn-sm"
+        aria-label={a.rename}
+        title={a.rename}
+        onclick={() => (renaming = !renaming)}
+        ><Icon name={renaming ? 'check' : 'rename'} size={12} /></button
+      >
+    </div>
+  {/if}
   {#if provider}
     <div class="provider">
-      <button class="btn btn-sm" disabled={chat.busy} onclick={() => choose(null)}>
+      <button class="btn btn-sm" disabled={chat.busy || chat.archived} onclick={() => choose(null)}>
         <Icon name="zap" size={13} />{providers[provider]}<Icon name="chevronDown" size={12} />
       </button>
       {#if info?.login}
         <button
           class="plain"
           title={info.login}
-          onclick={() => openLocalLogin(win.serverID, info?.login ?? '')}>{a.signIn}</button
+          onclick={() => openLocalLogin(servers.activeId, info?.login ?? '')}>{a.signIn}</button
         >
       {/if}
     </div>
@@ -205,7 +302,7 @@
       />
       {#if info.login}
         <code>{info.login}</code>
-        <button class="btn" onclick={() => openLocalLogin(win.serverID, info?.login ?? '')}
+        <button class="btn" onclick={() => openLocalLogin(servers.activeId, info?.login ?? '')}
           >{a.signIn}</button
         >
       {/if}
@@ -225,7 +322,7 @@
       <button class="btn btn-primary" onclick={savePath}>{t.install.check}</button>
     </div>
   {:else}
-    {#if !noticeSeen}
+    {#if !chats.noticeSeen}
       <div class="notice" role="note">
         <div>
           <strong>{a.noticeTitle}</strong>
@@ -234,7 +331,7 @@
         <button
           class="btn btn-sm"
           onclick={() => {
-            noticeSeen = true
+            chats.noticeSeen = true
             save('aiNotice', true)
           }}>{a.noticeOk}</button
         >
@@ -291,7 +388,13 @@
               <p class="muted">{a.stopped}</p>
             {/if}
             {#if !turn.busy && turn.parts.some((p) => p.kind === 'tool')}
-              <button class="plain" onclick={() => openApp('audit')}>{a.commandLog}</button>
+              <button
+                class="plain"
+                onclick={() => {
+                  if (servers.activeId !== chat.serverID) servers.select(chat.serverID)
+                  openApp('audit')
+                }}>{a.commandLog}</button
+              >
             {/if}
           </div>
         {/if}
@@ -302,12 +405,17 @@
     </div>
 
     <div class="composer">
+      {#if chat.target && !chat.archived}
+        <button class="btn btn-sm" title={a.quote} aria-label={a.quote} onclick={quote}
+          ><Icon name="copy" size={12} /></button
+        >
+      {/if}
       <textarea
         class="input"
         rows="2"
         placeholder={a.placeholder}
         aria-label={a.placeholder}
-        bind:value={input}
+        bind:value={chat.draft}
         {onkeydown}
         disabled={!connected}></textarea>
       {#if chat.busy}
@@ -318,8 +426,8 @@
       {:else}
         <button
           class="btn btn-primary"
-          disabled={!input.trim() || !connected}
-          onclick={() => void ask(input)}>{a.send}</button
+          disabled={!chat.draft.trim() || !connected}
+          onclick={() => ask(chat.draft)}>{a.send}</button
         >
       {/if}
     </div>
@@ -328,6 +436,25 @@
 </div>
 
 <style>
+  .routing,
+  .linkbar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    background: var(--fill-soft);
+    border-bottom: 1px solid var(--divider);
+  }
+  .routing .input {
+    min-width: 90px;
+    flex: 1;
+    width: 0;
+    font-size: var(--text-sm);
+  }
+  .linkbar {
+    justify-content: space-between;
+  }
   .provider {
     display: flex;
     align-items: center;

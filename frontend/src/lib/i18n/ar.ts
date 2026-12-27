@@ -3938,6 +3938,12 @@ const ar = {
     stderr: 'stderr',
   },
   assistant: {
+    target: 'الخادم المستهدف',
+    serverOnly: 'الخادم فقط',
+    linked: 'متزامن مع الدردشة العامة',
+    history: 'سجل الجلسة',
+    rename: 'تغيير اسم المحادثة',
+    quote: 'اقتباس النص المحدد',
     about: (name: string) => `عن ${name}`,
     newChat: 'محادثة جديدة',
     placeholder: 'اسأل عن هذا الخادم: لماذا هو بطيء، وما الذي يملأ القرص…',

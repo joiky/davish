@@ -4071,6 +4071,12 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    target: 'Zielserver',
+    serverOnly: 'Nur Server',
+    linked: 'Mit globalem Chat geteilt',
+    history: 'Sitzungsverlauf',
+    rename: 'Chat umbenennen',
+    quote: 'Terminalauswahl zitieren',
     about: (name: string) => `Über ${name}`,
     newChat: 'Neues Gespräch',
     placeholder: 'Frag nach diesem Server: warum er langsam ist, was die Platte füllt…',

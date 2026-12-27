@@ -3923,6 +3923,12 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    target: 'Máy chủ đích',
+    serverOnly: 'Chỉ máy chủ',
+    linked: 'Đồng bộ trò chuyện chung',
+    history: 'Lịch sử phiên',
+    rename: 'Đổi tên trò chuyện',
+    quote: 'Trích văn bản đã chọn',
     about: (name: string) => `Về ${name}`,
     newChat: 'Cuộc trò chuyện mới',
     placeholder: 'Hỏi về máy chủ này: vì sao chậm, cái gì làm đầy ổ đĩa…',

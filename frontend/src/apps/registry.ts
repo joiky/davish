@@ -286,6 +286,7 @@ export const apps: AppDef[] = [
   },
   {
     id: 'assistant',
+    layout: false,
     label: t.apps.assistant,
     icon: 'zap',
     theme: 'light',

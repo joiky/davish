@@ -4030,6 +4030,12 @@ const pt = {
     stderr: 'stderr',
   },
   assistant: {
+    target: 'Servidor de destino',
+    serverOnly: 'Somente servidor',
+    linked: 'Chat global sincronizado',
+    history: 'Histórico da sessão',
+    rename: 'Renomear conversa',
+    quote: 'Citar seleção do terminal',
     about: (name: string) => `Sobre ${name}`,
     newChat: 'Nova conversa',
     placeholder: 'Pergunte sobre este servidor: por que está lento, o que enche o disco…',

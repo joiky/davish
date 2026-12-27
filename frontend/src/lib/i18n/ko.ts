@@ -3939,6 +3939,12 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    target: '대상 서버',
+    serverOnly: '서버만',
+    linked: '전체 채팅과 동기화',
+    history: '세션 기록',
+    rename: '대화 이름 변경',
+    quote: '터미널 선택 영역 인용',
     about: (name: string) => `${name} 정보`,
     newChat: '새 대화',
     placeholder: '이 서버에 대해 물어보세요: 왜 느린지, 무엇이 디스크를 채우는지…',

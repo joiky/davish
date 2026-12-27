@@ -15,12 +15,14 @@
     commands = $bindable(),
     toggleSide,
     local,
+    tab,
     saved,
   }: AppProps & {
     width: number
     commands: boolean
     toggleSide: () => void
     local: boolean
+    tab: string
     saved: Snippet
   } = $props()
   const s = t.snippets
@@ -79,7 +81,11 @@
   {#if chat}
     <div class="chat" hidden={commands || local}>
       {#await chat then assistant}
-        <assistant.default {win} embedded />
+        {#if tab}
+          {#key tab}<assistant.default {win} {tab} />{/key}
+        {:else if !local}
+          <p>{t.assistant.notConnected}</p>
+        {/if}
       {/await}
     </div>
   {/if}

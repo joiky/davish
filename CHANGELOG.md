@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Cửa sổ AI chung theo bạn khi chuyển máy chủ. Chia sẻ trò chuyện với một tab, trích văn bản đã chọn và xem lại các cuộc trò chuyện đã đặt tên đến khi thoát Davish.
 - Trợ lý hỗ trợ Google Antigravity CLI (agy) và đăng nhập cục bộ bằng agy login.
 - Trợ lý trên Dock và thanh bên Terminal cho chọn Codex hoặc Claude Code, đăng nhập qua CLI trên máy bạn và đọc máy chủ đã chọn.
 - Nút sao chép trong menu máy chủ mở bản sao để chỉnh sửa với tên có thêm đuôi `-copy`.

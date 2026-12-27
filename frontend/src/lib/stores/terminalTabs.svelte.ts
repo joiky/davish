@@ -7,11 +7,18 @@ import { SvelteMap } from 'svelte/reactivity'
 export interface OpenTab {
   windowId: string
   tabId: number
+  session?: string
   /** What the tab strip shows: the shell's title, else its folder. */
   label: string
 }
 
+export function tabKey(tab: Pick<OpenTab, 'windowId' | 'tabId' | 'session'>) {
+  return JSON.stringify([tab.windowId, tab.tabId, tab.session])
+}
+
 interface Window {
+  reveal?: (id: number) => void
+  selection?: (id: number) => string
   serverID: string
   /** The window's tabs that hold a session; read reactively. */
   tabs: () => OpenTab[]
@@ -35,6 +42,14 @@ class TerminalTabs {
     const out: OpenTab[] = []
     for (const w of this.#windows.values()) if (w.serverID === serverID) out.push(...w.tabs())
     return out
+  }
+
+  reveal(tab: OpenTab) {
+    this.#windows.get(tab.windowId)?.reveal?.(tab.tabId)
+  }
+
+  selection(tab: OpenTab) {
+    return this.#windows.get(tab.windowId)?.selection?.(tab.tabId) ?? ''
   }
 
   close(tab: OpenTab): Promise<void> {

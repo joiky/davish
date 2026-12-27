@@ -3956,6 +3956,12 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    target: 'Target server',
+    serverOnly: 'Server only',
+    linked: 'Shared with global chat',
+    history: 'Session history',
+    rename: 'Rename conversation',
+    quote: 'Quote terminal selection',
     about: (name: string) => `About ${name}`,
     newChat: 'New conversation',
     placeholder: 'Ask about this server: why it is slow, what fills the disk…',
