@@ -56,10 +56,11 @@
     open = false
   }
 
-  function edit(e: MouseEvent, id: string) {
+  function edit(e: MouseEvent, id: string, duplicate = false) {
     e.stopPropagation()
     open = false
-    ui.editServer(id)
+    if (duplicate) ui.duplicateServer(id)
+    else ui.editServer(id)
   }
 
   function retry(e: MouseEvent, id: string) {
@@ -147,6 +148,14 @@
           <Icon name="power" size={13} />
         </button>
       {/if}
+      <button
+        class="tool"
+        title={t.servers.duplicate}
+        aria-label={t.servers.duplicate}
+        onclick={(e) => edit(e, s.id, true)}
+      >
+        <Icon name="copy" size={13} />
+      </button>
       <button class="tool" aria-label={t.servers.edit} onclick={(e) => edit(e, s.id)}>
         <Icon name="editor" size={13} />
       </button>
@@ -494,6 +503,14 @@
   }
 
   /* Row tools appear on hover, over the shortcut hint. */
+  .row:is(:hover, :focus-within) .item {
+    padding-right: 79px;
+  }
+
+  .row:is(:hover, :focus-within) .key {
+    display: none;
+  }
+
   .tools {
     position: absolute;
     right: 6px;
@@ -515,8 +532,7 @@
     transition: opacity var(--dur-fast) var(--ease-out);
   }
 
-  .row:hover .tool,
-  .tool:focus-visible {
+  .row:is(:hover, :focus-within) .tool {
     opacity: 1;
     pointer-events: auto;
   }

@@ -23,25 +23,25 @@ const server = (over: Partial<ServerInfo> = {}): ServerInfo => ({
 })
 
 describe('copyName', () => {
-  it('adds (copy) to the name', () => {
-    expect(copyName('app', ['app'])).toBe('app (copy)')
+  it('appends -copy to the name', () => {
+    expect(copyName('app', ['app'])).toBe('app-copy')
   })
 
   it('counts up when the name is taken, ignoring case', () => {
-    expect(copyName('app', ['app', 'App (Copy)'])).toBe('app (copy 2)')
-    expect(copyName('app', ['app', 'app (copy)', 'app (copy 2)'])).toBe('app (copy 3)')
+    expect(copyName('app', ['app', 'App-Copy'])).toBe('app-copy-2')
+    expect(copyName('app', ['app', 'app-copy', 'app-copy-2'])).toBe('app-copy-3')
   })
 
   it('starts from the original name when copying a copy', () => {
-    expect(copyName('app (copy)', ['app', 'app (copy)'])).toBe('app (copy 2)')
-    expect(copyName('app (copy 2)', ['app', 'app (copy)', 'app (copy 2)'])).toBe('app (copy 3)')
+    expect(copyName('app-copy', ['app', 'app-copy'])).toBe('app-copy-2')
+    expect(copyName('app-copy-2', ['app', 'app-copy', 'app-copy-2'])).toBe('app-copy-3')
   })
 
   it('keeps the result within the 64 characters the backend accepts', () => {
     const long = 'x'.repeat(64)
     const out = copyName(long, [long])
     expect(out.length).toBeLessThanOrEqual(64)
-    expect(out.endsWith(' (copy)')).toBe(true)
+    expect(out.endsWith('-copy')).toBe(true)
     expect(copyName(long, [long, out]).length).toBeLessThanOrEqual(64)
   })
 })
@@ -50,7 +50,7 @@ describe('duplicateDraft', () => {
   it('keeps how to reach the server and how it is listed', () => {
     const d = duplicateDraft(server(), ['app'])
     expect(d).toMatchObject({
-      name: 'app (copy)',
+      name: 'app-copy',
       host: '10.0.1.10',
       port: 2222,
       user: 'deploy',

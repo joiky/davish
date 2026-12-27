@@ -5,10 +5,10 @@ import type { ServerDraft, ServerInfo } from '../api/servers'
 /** Longest server name the backend accepts (internal/store). */
 const MAX_NAME = 64
 
-const COPY_SUFFIX = / \(copy(?: \d+)?\)$/
+const COPY_SUFFIX = /-copy(?:-\d+)?$/
 
 /**
- * "name (copy)", or "name (copy 2)", "name (copy 3)"… the first one no server
+ * "name-copy", or "name-copy-2", "name-copy-3"… the first one no server
  * has yet, ignoring case. Copying a copy starts from the original's name, and
  * a long name is cut so the result still fits.
  */
@@ -16,7 +16,7 @@ export function copyName(name: string, taken: readonly string[]): string {
   const base = name.trim().replace(COPY_SUFFIX, '')
   const used = new Set(taken.map((n) => n.trim().toLowerCase()))
   for (let n = 1; ; n++) {
-    const suffix = n === 1 ? ' (copy)' : ` (copy ${n})`
+    const suffix = n === 1 ? '-copy' : `-copy-${n}`
     const candidate = base.slice(0, MAX_NAME - suffix.length).trimEnd() + suffix
     if (!used.has(candidate.toLowerCase())) return candidate
   }

@@ -5,6 +5,7 @@ Mọi thay đổi đáng chú ý của Davish. Định dạng theo [Keep a Chang
 ## [Unreleased]
 
 ### Thêm
+- Nút sao chép trong menu máy chủ mở bản sao để chỉnh sửa với tên có thêm đuôi `-copy`.
 - **Menu Lệnh**: Chạy lệnh đã lưu cho máy chủ hiện tại trong tab terminal từ xa hiện tại, theo từng thẻ. Lệnh chưa gắn thẻ nằm trong mục Không có thẻ.
 - **Gửi danh sách máy chủ sang điện thoại bằng mã QR**: All servers → **Gửi sang điện thoại** hiện mã chứa các máy chủ đang liệt kê và các máy nhảy chúng cần; app điện thoại quét (từ All servers, hoặc ngay màn hình đầu) là có. Mã không chứa mật khẩu, passphrase, khóa, đường dẫn file khóa, ProxyCommand hay ghi chú: trên điện thoại bạn đăng nhập bằng khóa tạo hoặc nhập ở đó, hoặc bằng mật khẩu. Hộp thoại nói rõ mã để lộ gì: tên, địa chỉ và user.
 - **Wake-on-LAN**: All servers có nút **Wake** cho server đang không kết nối. Davish ghi nhớ địa chỉ MAC của server khi nó kết nối (chỉ đọc, của card mạng theo tuyến mặc định) rồi phát gói đánh thức từ máy tính hoặc điện thoại; gói chỉ tới được server trong cùng mạng. Không có trên iPhone, vì Apple chỉ cho phát broadcast khi có quyền đặc biệt.

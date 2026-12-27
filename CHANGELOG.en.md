@@ -5,6 +5,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- The copy button in the server picker opens an editable duplicate with `-copy` appended to its name.
 - **Commands menu**: Run saved commands for the active server in the current remote terminal tab, grouped by tag. Commands without tags appear under Untagged.
 - **Send your servers to the phone with a QR code**: All servers → **Send to phone** shows a code with the servers listed and the jump servers they need; the phone app scans it (from All servers, or its first screen) and adds them. No password, passphrase or key is in it, nor the key file's path, ProxyCommand or notes: on the phone you log in with a key made or imported there, or with the password. The dialog says what the code does reveal: names, addresses and users.
 - **Wake-on-LAN**: All servers offers **Wake** on a server that is not connected. Davish learns the server's MAC address when it connects (read only, from the card its default route uses) and broadcasts the magic packet from this computer or phone; it reaches the server only on the same network. Not on iPhone, where Apple allows broadcasts only with a special entitlement.
