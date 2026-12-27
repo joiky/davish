@@ -3806,6 +3806,9 @@ const zh = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: '已在 Davish 中打开',
+    unavailable: '所选服务器或窗口当前不支持此操作。',
+    startEffect: '将在所选服务器启动指定的服务或容器，可能会开放它监听的端口。',
     tasks: '多终端任务',
     taskHint:
       '每行打开一个独立的 SSH 标签页，可以重复选择同一台服务器。留空只打开终端。每个任务的问题和工具结果会发给所选提供商。',

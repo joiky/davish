@@ -143,19 +143,20 @@
     {@const target = review.chat.target}
     {@const host = servers.list.find((s) => s.id === review.chat.serverID)}
     {#key review.id}
-      <Dialog open title={a.review} onclose={() => chats.review(review.id, false)}>
+      <Dialog open title={review.title} onclose={() => chats.review(review.id, false)}>
         <strong
-          >{host?.name} · {host?.host} · {t.apps.terminal} #{target?.tabId} · {target?.label}</strong
+          >{host?.name} · {host?.user}@{host?.host}:{host?.port}{#if review.kind === 'terminal'}
+            · {t.apps.terminal} #{target?.tabId} · {target?.label}{/if}</strong
         >
-        <pre class="selectable">{review.command}</pre>
-        <p>{a.effect}</p>
+        <p>{review.effect}</p>
+        <pre class="review-command selectable">{review.command}</pre>
         {#snippet footer()}
           <button class="btn" onclick={() => chats.review(review.id, false)}
             >{t.common.cancel}</button
           >
           <button
             class="btn btn-primary"
-            disabled={!target?.session}
+            disabled={review.kind === 'terminal' && !target?.session}
             onclick={() => chats.review(review.id, true)}>{a.approve}</button
           >
         {/snippet}
@@ -466,6 +467,13 @@
 </div>
 
 <style>
+  .review-command {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--fill-soft);
+    padding: 10px;
+    border-radius: 6px;
+  }
   .routing,
   .linkbar {
     display: flex;

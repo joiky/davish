@@ -11,6 +11,7 @@ import { tabKey, terminalTabs } from '../../lib/stores/terminalTabs.svelte'
 import { openApp } from '../../lib/shell/menuModel.svelte'
 import { connected, linkTerminal, wantsTerminal } from './targets'
 import { Task, type TaskInput, batchLimit, requestedTabs } from './taskGroup.svelte'
+import { controlApp, listApps, requestedApp } from './apps'
 import { backend } from './backend'
 import { Conversation } from './conversation.svelte'
 
@@ -52,6 +53,9 @@ interface Review {
   chat: Thread
   tab: string
   command: string
+  kind: 'terminal' | 'change'
+  title: string
+  effect: string
 }
 
 export class Chats {
@@ -195,6 +199,17 @@ export class Chats {
         answer.busy = false
         return
       }
+      const app = requestedApp(chat.serverID, text)
+      if (app) {
+        const answer = chat.turns.at(-1)
+        if (!answer || !controlApp(chat.serverID, app.id)) {
+          chat.fail(t.assistant.unavailable)
+          return
+        }
+        answer.parts.push({ kind: 'text', text: t.assistant.openedApp + ' · ' + app.label })
+        answer.busy = false
+        return
+      }
       if (!chat.session || chat.ended) {
         const session = await this.api.start(chat.provider, chat.serverID, settings.assistantCli)
         if (chat.generation !== generation) {
@@ -252,25 +267,79 @@ export class Chats {
       chat.archived ||
       !chat.busy ||
       input?.server !== chat.serverID ||
-      !connected(chat.serverID) ||
-      (tool !== 'open_terminal' &&
-        (tool !== 'run_terminal' || typeof input?.command !== 'string' || !input.command))
+      !connected(chat.serverID)
     ) {
       this.reply(id)
       return
     }
     this.actions.set(id, chat)
+    const app = typeof input.app === 'string' ? input.app : ''
+    const target = typeof input.target === 'string' ? input.target : ''
+    const action = typeof input.action === 'string' ? input.action : ''
+    if (tool === 'list_apps') {
+      this.reply(id, JSON.stringify(listApps(chat.serverID)))
+      return
+    }
+    const openShell =
+      tool === 'open_terminal' || (tool === 'open_app' && app === 'terminal' && !target)
+    if (!openShell && (tool === 'open_app' || tool === 'app_action')) {
+      if (tool === 'app_action' && input.command) {
+        if (
+          (app !== 'services' && app !== 'docker') ||
+          (action !== 'start' && action !== 'stop' && action !== 'restart') ||
+          !target ||
+          !listApps(chat.serverID).some((x) => x.app === app && x.actions.includes(action)) ||
+          typeof input.command !== 'string'
+        ) {
+          this.reply(id)
+          return
+        }
+        this.reviews.push({
+          id,
+          chat,
+          tab: chat.tab,
+          kind: 'change',
+          command: input.command,
+          title: t.apps[app] + ' · ' + t[app].actions[action] + ' ' + target,
+          effect: action === 'start' ? t.assistant.startEffect : t[app].confirmBody[action],
+        })
+        this.selected = chat
+        openApp('assistant')
+        return
+      }
+      try {
+        this.reply(id, controlApp(chat.serverID, app, action, target))
+      } catch {
+        this.reply(id)
+      }
+      return
+    }
+    if (
+      !openShell &&
+      (tool !== 'run_terminal' || typeof input.command !== 'string' || !input.command)
+    ) {
+      this.reply(id)
+      return
+    }
     const ok = await this.openTerminal(chat, chat.generation, id).catch(() => false)
     if (this.actions.get(id) !== chat) return
     if (!ok || !chat.target || !connected(chat.serverID)) {
       this.reply(id)
       return
     }
-    if (tool === 'open_terminal') {
+    if (openShell) {
       this.reply(id, 'opened')
       return
     }
-    this.reviews.push({ id, chat, tab: chat.tab, command: String(input.command) })
+    this.reviews.push({
+      id,
+      chat,
+      tab: chat.tab,
+      command: String(input.command),
+      kind: 'terminal',
+      title: t.assistant.review,
+      effect: t.assistant.effect,
+    })
     this.selected = chat
     openApp('assistant')
   }
@@ -285,7 +354,7 @@ export class Chats {
       chat.tab === tab &&
       chat.busy &&
       connected(chat.serverID)
-    this.reply(id, valid ? chat.target?.session : '')
+    this.reply(id, valid ? (review.kind === 'change' ? 'approved' : chat.target?.session) : '')
   }
 
   stop(chat: Thread) {

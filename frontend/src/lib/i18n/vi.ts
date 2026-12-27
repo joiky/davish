@@ -3923,6 +3923,10 @@ const vi = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: 'Đã mở trong Davish',
+    unavailable: 'Thao tác này không khả dụng cho máy chủ hoặc cửa sổ đã chọn.',
+    startEffect:
+      'Sẽ khởi động dịch vụ hoặc container được chỉ định trên máy chủ đã chọn và có thể mở các cổng lắng nghe.',
     tasks: 'Tác vụ Terminal',
     taskHint:
       'Mỗi dòng mở một thẻ SSH riêng. Có thể chọn lại cùng máy chủ. Để trống nếu chỉ muốn mở shell. Câu hỏi và kết quả từng tác vụ được gửi đến nhà cung cấp đã chọn.',

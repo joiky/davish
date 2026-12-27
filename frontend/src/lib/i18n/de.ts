@@ -4071,6 +4071,10 @@ const de = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: 'Davish에서 열었습니다',
+    unavailable: '선택한 서버 또는 창에서 이 작업을 사용할 수 없습니다.',
+    startEffect:
+      '선택한 서버에서 지정한 서비스나 컨테이너를 시작하며 수신 포트가 노출될 수 있습니다.',
     tasks: '터미널 작업',
     taskHint:
       '각 행마다 별도의 SSH 탭이 열립니다. 같은 서버를 여러 번 선택할 수 있습니다. 비워 두면 셸만 열립니다. 질문과 결과는 선택한 제공자에게 전송됩니다.',

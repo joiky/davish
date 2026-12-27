@@ -4062,6 +4062,10 @@ const fr = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: 'In Davish geöffnet',
+    unavailable: 'Diese Aktion ist für den Server oder das Fenster nicht verfügbar.',
+    startEffect:
+      'Der genannte Dienst oder Container wird auf dem ausgewählten Server gestartet. Dabei können Ports erreichbar werden.',
     tasks: 'Terminal-Aufgaben',
     taskHint:
       'Jede Zeile öffnet einen eigenen SSH-Tab. Ein Server kann mehrfach vorkommen. Ohne Aufgabe öffnet sich nur die Shell. Fragen und Ergebnisse gehen an den gewählten Anbieter.',

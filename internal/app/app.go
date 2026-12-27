@@ -304,7 +304,7 @@ func NewWithOptions(version string, opts Options) (*App, error) {
 		Deleted: func(d []engine.Deletion) { emitter{a}.Emit("sync:deleted", d) },
 	})
 	a.mcp = a.newMCP(dir, runner)
-	a.assistant = a.newAssistant(dir)
+	a.assistant = a.newAssistant(dir, runner)
 	return a, nil
 }
 

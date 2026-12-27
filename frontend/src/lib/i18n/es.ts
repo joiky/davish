@@ -4034,6 +4034,10 @@ const es = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: 'Abierto en Davish',
+    unavailable: 'Esta acción no está disponible para el servidor o la ventana seleccionados.',
+    startEffect:
+      'Se iniciará el servicio o contenedor indicado en el servidor seleccionado y podrían quedar expuestos sus puertos de escucha.',
     tasks: 'Tareas de terminal',
     taskHint:
       'Cada fila abre una pestaña SSH independiente. Puedes repetir el servidor. Deja la tarea en blanco para abrir solo la terminal. Las preguntas y los resultados se envían al proveedor elegido.',

@@ -3939,6 +3939,10 @@ const ko = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: 'Ouvert dans Davish',
+    unavailable: 'Cette action est indisponible pour ce serveur ou cette fenêtre.',
+    startEffect:
+      'Le service ou conteneur indiqué démarrera sur ce serveur et ses ports d’écoute pourraient devenir accessibles.',
     tasks: 'Tâches du terminal',
     taskHint:
       'Chaque ligne ouvre un onglet SSH distinct. Un serveur peut être choisi plusieurs fois. Laissez la tâche vide pour ouvrir uniquement le shell. Questions et résultats sont envoyés au fournisseur choisi.',

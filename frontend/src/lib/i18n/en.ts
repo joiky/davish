@@ -3956,6 +3956,10 @@ const en = {
     stderr: 'stderr',
   },
   assistant: {
+    openedApp: 'Opened in Davish',
+    unavailable: 'This action is unavailable for the selected server or window.',
+    startEffect:
+      'This starts the named service or container on the selected server and may expose its listening ports.',
     tasks: 'Terminal tasks',
     taskHint:
       'Each row opens a separate SSH tab. Choose the same server more than once if needed. Leave the task blank to open only a shell. Each question and its results go to the selected provider.',

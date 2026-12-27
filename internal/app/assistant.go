@@ -5,13 +5,14 @@ import (
 	"path/filepath"
 
 	"davish/internal/assistant"
+	"davish/internal/audit"
 	"davish/internal/events"
 	"davish/internal/store"
 )
 
 // newAssistant wires the Assistant's agent (ADR 0049): local AI CLIs,
 // limited to the server selected for each conversation.
-func (a *App) newAssistant(dir string) *assistant.Manager {
+func (a *App) newAssistant(dir string, runner *audit.Runner) *assistant.Manager {
 	local, err := store.LocalDir()
 	if err != nil {
 		local = dir
@@ -23,7 +24,8 @@ func (a *App) newAssistant(dir string) *assistant.Manager {
 	}
 	return assistant.New(assistant.Config{
 		Dir: filepath.Join(local, "assistant"), Home: home, Self: self,
-		Grant: a.mcp, Tools: a.mcp.ReadTools, Terminal: a.terms, Audit: a.audit, CheckTarget: a.mcp.CheckTarget,
+		Run: runner, Containers: a.docker, Terminal: a.terms, Audit: a.audit,
+		Grant: a.mcp, Tools: a.mcp.ReadTools, CheckTarget: a.mcp.CheckTarget,
 		Emit: func(e assistant.Event) { emitter{a}.Emit(events.AssistantEvent, e) },
 		Log:  a.log,
 	})

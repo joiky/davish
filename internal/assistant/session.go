@@ -85,6 +85,8 @@ type Config struct {
 	Tools       func(string) []mcp.Tool
 	Terminal    Terminal
 	Audit       Auditor
+	Run         ChangeRunner
+	Containers  ContainerPlanner
 	CheckTarget func(string) error
 	Emit        func(Event)
 	Log         *slog.Logger
