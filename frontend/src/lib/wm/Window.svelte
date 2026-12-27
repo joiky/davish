@@ -14,6 +14,7 @@
     zoneRect,
   } from './geometry'
   import { genieFrame } from './genie'
+  import { resizePreview, type ResizePreview } from './resizePreview'
   import { trackPointer } from './trackPointer'
   import { servers } from '../stores/servers.svelte'
   import { settings } from '../stores/settings.svelte'
@@ -31,6 +32,7 @@
 
   // A gesture paints just this window. The shared workspace sees the drop once.
   let preview = $state.raw<Rect | null>(null)
+  let layer = $state.raw<ResizePreview | null>(null)
   let resizing = $state(false)
   const frame = $derived(preview ?? wm.frame(win))
   // On whole device pixels: a window at x = 230.5 draws its text and icons
@@ -179,6 +181,10 @@
     wm.unsnapInPlace(win.id)
     const start = wm.frame(win)
     const outline = settings.windowDrag === 'outline'
+    // Files counter-scales its surface so a resize needn't lay out each row
+    // on every frame. Other apps still receive each live size.
+    const surface =
+      !outline && win.appId === 'files' ? resizePreview(start, (p) => (layer = p)) : null
     let target: Rect | undefined
     cancel = trackPointer(
       e,
@@ -187,10 +193,14 @@
         target = clampRect(rect, wm.area, wm.screen)
         resizing = true
         if (outline) wm.dragOutline = target
-        else preview = target
+        else {
+          preview = target
+          surface?.move(target)
+        }
       },
       (cancelled) => {
         cancel = undefined
+        surface?.stop()
         if (target && !cancelled) {
           wm.setRect(win.id, target)
           wm.commit(win.id)
@@ -219,6 +229,9 @@
       // Reduced motion has no transition to wait for before fitting the grid.
       return resizing || (win.animating && ms(1) > 0)
     },
+    get resizePreview() {
+      return layer
+    },
     startDrag,
     toggleMaximize(e: MouseEvent) {
       if (!isControl(e.target)) wm.toggleMaximize(win.id)
@@ -238,8 +251,9 @@
   aria-hidden={win.minimized}
   data-window={win.id}
   style:translate="{px(frame.x)}px {px(frame.y)}px"
-  style:width="{frame.w}px"
-  style:height="{frame.h}px"
+  style:width="{layer?.w ?? frame.w}px"
+  style:height="{layer?.h ?? frame.h}px"
+  style:scale={layer?.scale}
   style:z-index={win.z}
   bind:this={el}
   onpointerdowncapture={() => wm.focus(win.id)}
@@ -295,6 +309,7 @@
   /* Changing the blur surface's size rasterizes it again each frame. Only
      the window being resized uses a solid backing until the pointer lifts. */
   .window.resizing {
+    transform-origin: top left;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--content-bg);

@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { Entry } from '../../lib/api/files'
   import { formatBytes } from '../../lib/format'
   import { t } from '../../lib/i18n'
@@ -20,6 +21,9 @@
   import { all, click, extend, type Mods, type Selection, single } from './selection'
 
   interface Props {
+    resizing?: boolean
+    /** Change in window width since the last full layout, during a live resize. */
+    resizeX?: number
     entries: readonly Entry[]
     order: SortOrder
     /** What is selected; focus is the row the keyboard is on. */
@@ -45,6 +49,8 @@
   }
 
   let {
+    resizing = false,
+    resizeX,
     entries,
     order,
     selection,
@@ -67,6 +73,22 @@
   let scroller = $state<HTMLDivElement>()
   let scrollTop = $state(0)
   let viewport = $state(0)
+  let width = $state(0)
+
+  // Fitting a taller window on a pause can clamp scrollTop at the end of a
+  // folder. Restore it on cancel or a reversal, unless the user scrolled.
+  let resizeTop = 0
+  $effect(() => {
+    // A scroll event caused by clamping can arrive after pointercancel.
+    // Read the actual position only at the two ends of the gesture.
+    if (resizing) resizeTop = untrack(getScroll)
+    else if (resizeTop) {
+      untrack(() => {
+        if (getScroll() < resizeTop) restore(resizeTop, null)
+      })
+      resizeTop = 0
+    }
+  })
 
   const win = $derived(visibleRows(scrollTop, viewport, ROW_H, entries.length))
   // Pixel scroll and resize events outnumber changes to the visible row range.
@@ -103,6 +125,7 @@
 
   function reveal(index: number) {
     if (!scroller) return
+    resizeTop = 0
     const top = scrollToRow(index, scroller.scrollTop, scroller.clientHeight, ROW_H)
     if (top !== null) scroller.scrollTop = top
   }
@@ -245,13 +268,33 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<div class="table">
+{#snippet metadata(e: Entry)}
+  {@const size = cell(e)}
+  <span class="meta num" title={sizeTitle(size)}>
+    {#if size.kind === 'bytes'}
+      {size.atLeast ? t.files.folderSize.atLeast(formatBytes(size.bytes)) : formatBytes(size.bytes)}
+    {:else}
+      <span class="none">{size.kind === 'pending' ? '…' : '--'}</span>
+    {/if}
+  </span>
+  <span class="meta">{formatModTime(e.modTime, now, t.files)}</span>
+{/snippet}
+
+<div
+  class="table"
+  bind:clientWidth={width}
+  class:previewing={resizeX !== undefined}
+  class:compact={resizeX !== undefined && width + resizeX < 370}
+>
   <div class="row head" role="row">
     {#each SORT_KEYS as key (key)}
       <button
         class="sort"
         class:num={key === 'size'}
         class:active={order.key === key}
+        style:translate={key !== 'name' && resizeX !== undefined
+          ? `calc(${resizeX}px * var(--resize-dir, 1))`
+          : undefined}
         role="columnheader"
         aria-sort={ariaSort(key)}
         onclick={() => onsort(key)}
@@ -273,6 +316,7 @@
     aria-activedescendant={selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined}
     bind:this={scroller}
     bind:clientHeight={viewport}
+    onwheel={() => (resizeTop = 0)}
     onscroll={() => scroller && (scrollTop = scroller.scrollTop)}
     {onkeydown}
     {onpointermove}
@@ -288,7 +332,6 @@
     <div class="rows" style:height="{entries.length * ROW_H}px">
       {#each rows as e, i (e.path)}
         {@const index = start + i}
-        {@const size = cell(e)}
         <button
           id="{listId}-{index}"
           class="row"
@@ -320,24 +363,36 @@
             <Icon name={icon(e)} size={16} strokeWidth={e.dir ? 1.5 : 1.8} />
             <span class="label">{e.name}</span>
           </span>
-          <span class="meta num" title={sizeTitle(size)}>
-            {#if size.kind === 'bytes'}
-              {size.atLeast
-                ? t.files.folderSize.atLeast(formatBytes(size.bytes))
-                : formatBytes(size.bytes)}
-            {:else}
-              <span class="none">{size.kind === 'pending' ? '…' : '--'}</span>
-            {/if}
-          </span>
-          <span class="meta">{formatModTime(e.modTime, now, t.files)}</span>
+          {@render metadata(e)}
         </button>
       {/each}
+      {#if resizeX !== undefined}
+        <!-- Keep names and keyboard focus in place. Slide both trailing columns
+             as one surface, only as tall as the mounted rows. -->
+        <div
+          class="columns"
+          aria-hidden="true"
+          style:top="{start * ROW_H}px"
+          style:translate={`calc(${resizeX}px * var(--resize-dir, 1))`}
+        >
+          {#each rows as e, i (e.path)}
+            <div
+              class="row"
+              class:odd={(start + i) % 2 === 1}
+              class:selected={selection.paths.has(e.path)}
+            >
+              {@render metadata(e)}
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
   </div>
 </div>
 
 <style>
   .table {
+    --columns: 88px 116px;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -350,7 +405,7 @@
     width: 100%;
     display: grid;
     /* The size column fits "≥ 1.023,9 MB". */
-    grid-template-columns: minmax(0, 1fr) 88px 116px;
+    grid-template-columns: minmax(0, 1fr) var(--columns);
     gap: 14px;
     padding: 0 10px;
     border: 0;
@@ -412,12 +467,67 @@
     left: 0;
   }
 
+  .previewing .head {
+    width: calc(100% + var(--resize-extra));
+    padding-inline-end: calc(18px + var(--resize-extra));
+  }
+
+  .previewing .sort:not(:first-child) {
+    will-change: translate;
+  }
+
+  .previewing .scroller {
+    margin-inline-end: calc(-1 * var(--resize-extra));
+    overflow-x: hidden;
+  }
+
+  :global(.files.previewing) .scroller {
+    margin-bottom: calc(-1 * var(--resize-extra));
+    padding-bottom: calc(6px + var(--resize-extra));
+  }
+
+  /* Keep the complete accessible option in the list for the whole gesture. */
+  .previewing .rows > .row .meta {
+    opacity: 0;
+  }
+
+  .columns {
+    position: absolute;
+    inset-inline-end: calc(var(--resize-extra) - 8px);
+    padding-inline-end: 8px;
+    /* Cover the scrollbar gutter without increasing scrollWidth. A wider
+       layer would scroll the names sideways in right-to-left layouts. */
+    box-shadow: calc(32px * var(--resize-dir, 1)) 0 var(--resize-bg);
+    background: var(--resize-bg);
+    pointer-events: none;
+    will-change: translate;
+  }
+
+  .columns .row {
+    position: static;
+    grid-template-columns: var(--columns);
+    padding-inline-start: 14px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  /* Give the name priority when the sidebar hasn't collapsed yet. */
+  .compact .head,
+  .compact .columns {
+    --columns: 88px;
+  }
+
+  .compact .head .sort:last-child,
+  .compact .columns .meta:last-child {
+    display: none;
+  }
+
   /* Zebra stripes, like Finder's list view, guide the eye along a row. */
   .row.odd {
     background: var(--row-stripe);
   }
 
-  .rows .row:hover {
+  .table:not(.previewing) .rows .row:hover {
     background: var(--row-hover);
   }
 

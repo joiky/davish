@@ -12,8 +12,8 @@
 #   scripts/bench.sh --render [runs] [binary]
 #                                        the render bench: a fresh process per
 #                                        preset (Beautiful, Balanced, Light), each
-#                                        timing idle, a long list scrolling and a
-#                                        window dragged on the demo's sample data;
+#                                        timing idle, scrolling a long list, dragging
+#                                        and resizing its window on demo data;
 #                                        prints the median of [runs] (default 3)
 #   scripts/bench.sh --wallpaper [runs] [binary]
 #                                        the same, for what a picture as the wallpaper
@@ -188,7 +188,7 @@ render_bench() {
     END {
       for (o = 1; o <= m; o++) { k = order[o]; if (ccnt[k] > 0) cpu[k] = med(k SUBSEP "cpu", ccnt[k]) }
       printf "%-8s %-10s %7s %7s %5s %8s %7s %7s %8s %8s %8s %s\n", "scenario", "preset", "widgets", "picture", "runs", "mean_ms", "p95_ms", "max_ms", "over_ms", "cpu_pct", "cpu_vs0", "long_tasks"
-      nsc = split("idle scroll drag", scs, " ")
+      nsc = split("idle scroll drag resize", scs, " ")
       for (si = 1; si <= nsc; si++) {
         for (o = 1; o <= m; o++) {
           k = order[o]; split(k, kk, SUBSEP)

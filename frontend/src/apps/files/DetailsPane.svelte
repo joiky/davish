@@ -20,6 +20,7 @@
   import { baseName } from './listing'
 
   interface Props {
+    resizeX?: number
     serverID: string
     /** The folder on screen, described when nothing is selected. */
     folder: string
@@ -35,8 +36,18 @@
     oncopy: (path: string) => void
   }
 
-  let { serverID, folder, count, picked, pickedSize, cell, onopen, onmenu, oncopy }: Props =
-    $props()
+  let {
+    serverID,
+    folder,
+    count,
+    picked,
+    pickedSize,
+    cell,
+    onopen,
+    onmenu,
+    oncopy,
+    resizeX,
+  }: Props = $props()
 
   const one = $derived(picked.length === 1 ? picked[0] : null)
 
@@ -136,7 +147,13 @@
   }
 </script>
 
-<aside class="details" aria-label={t.files.details.toggle} style:width="{width}px" bind:this={pane}>
+<aside
+  class="details"
+  aria-label={t.files.details.toggle}
+  style:width="{width}px"
+  style:translate={resizeX === undefined ? undefined : `calc(${resizeX}px * var(--resize-dir, 1))`}
+  bind:this={pane}
+>
   <!-- A focusable separator is a widget (ARIA); Svelte does not know it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
@@ -271,6 +288,13 @@
     font-size: var(--text-sm);
     /* Its height is what the preview may fill, as cqh. */
     container-type: size;
+  }
+
+  :global(.files.previewing) .details {
+    will-change: translate;
+    background: var(--resize-bg);
+    margin-bottom: calc(-1 * var(--resize-extra));
+    padding-bottom: var(--resize-extra);
   }
 
   /*

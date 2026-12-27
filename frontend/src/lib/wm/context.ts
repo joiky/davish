@@ -1,5 +1,6 @@
 import { getContext, setContext } from 'svelte'
 
+import type { ResizePreview } from './resizePreview'
 import type { WindowState } from './windowManager.svelte'
 
 export interface WindowContext {
@@ -10,6 +11,8 @@ export interface WindowContext {
   readonly showing: boolean
   /** The frame is changing size. Expensive grids can wait for the final dimensions. */
   readonly resizing: boolean
+  /** Counter-scale the app surface while the frame is following a resize. */
+  readonly resizePreview?: ResizePreview | null
   startDrag(e: PointerEvent): void
   toggleMaximize(e: MouseEvent): void
 }

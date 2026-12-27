@@ -13,6 +13,7 @@ Notable changes to Davish, in English. The format follows [Keep a Changelog](htt
 - **Servers widget**: a new widget lists every server in the menu's order, each as a monogram on its own color with its connection dot, the one in use ringed. Click one to switch to it; the rest open in the server switcher. Small is one row of monograms, medium adds names. It reads nothing from the servers.
 
 ### Changed
+- **Files** resizes more smoothly in large folders. The sidebar and file names stay in place as you drag the right edge, and the columns fit the new width when you pause or release.
 - **Moving and resizing windows** is smoother, including when the Terminal is busy. The Dock also magnifies without shifting the desktop layout. The Terminal fits its grid to the final size on release.
 - **Terminal and Logs** pace bursts of output and stop waking up when idle. Hidden tabs and charts keep their data without redrawing on every update.
 - **Automatic update checks** are off by default. Saved preferences are respected, and you can still check for updates manually.

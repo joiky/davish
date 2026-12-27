@@ -1,8 +1,7 @@
 // The render bench's scenarios (scripts/bench.sh --render), run inside the
 // built app on the demo's sample data, so no server is touched. The script
 // starts a fresh process per preset; this starts demo mode, sets the preset
-// and times three things a person notices on a slow machine: nothing
-// happening (idle), a long list scrolling and a window being dragged. Results
+// and times idle, scrolling a long list, dragging and resizing its window. Results
 // leave through the app's stderr, one line each, and the app quits.
 import { benchQuit, benchReport, type BenchRequest } from '../api/bench'
 import { isDemo, startDemo } from '../api/runtime'
@@ -91,17 +90,18 @@ async function scroll(run: Run, serverID: string) {
   )
 }
 
-/** Exercise the real drag path, including frame batching and the selected drag mode. */
-async function drag(run: Run, serverID: string) {
+/** Exercise the actual pointer handlers with the large directory still open. */
+async function gesture(run: Run, serverID: string, kind: 'drag' | 'resize') {
   const win = await waitFor('the Files window', () =>
     wm.visible(serverID).find((w) => w.appId === 'files'),
   )
-  const bar = await waitFor('the Files title bar', () =>
-    document.querySelector<HTMLElement>(`[data-window="${CSS.escape(win.id)}"] .titlebar`),
+  const selector = kind === 'drag' ? '.titlebar' : '.handle.se'
+  const handle = await waitFor(`the Files ${kind} handle`, () =>
+    document.querySelector<HTMLElement>(`[data-window="${CSS.escape(win.id)}"] ${selector}`),
   )
-  const box = bar.getBoundingClientRect()
+  const box = handle.getBoundingClientRect()
   function pointer(type: string, dx = 0, dy = 0) {
-    bar.dispatchEvent(
+    handle.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
         isPrimary: true,
@@ -115,7 +115,7 @@ async function drag(run: Run, serverID: string) {
   }
   pointer('pointerdown')
   try {
-    await scenario(run, 'drag', () =>
+    await scenario(run, kind, () =>
       measure(SCENARIO_MS, (t) =>
         pointer('pointermove', 160 * Math.sin(t / 350), 60 * Math.sin(t / 500)),
       ),
@@ -191,7 +191,8 @@ export async function runRenderBench(request: BenchRequest) {
     await sleep(SETTLE_MS)
     await scenario(run, 'idle', () => measure(SCENARIO_MS))
     await scroll(run, serverID)
-    await drag(run, serverID)
+    await gesture(run, serverID, 'drag')
+    await gesture(run, serverID, 'resize')
     await benchReport('done')
   } catch (e) {
     await benchReport(`error=${(e instanceof Error ? e.message : String(e)).replaceAll(' ', '_')}`)

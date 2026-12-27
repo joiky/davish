@@ -46,6 +46,7 @@
   import Icon from '../../lib/ui/Icon.svelte'
   import type { IconName } from '../../lib/ui/icons'
   import { getWindowContext } from '../../lib/wm/context'
+  import { RESIZE_OVERSCAN } from '../../lib/wm/resizePreview'
   import {
     filesFolders,
     filesRequests,
@@ -91,6 +92,11 @@
   let { win }: AppProps = $props()
 
   const ctx = getWindowContext()
+  const resize = $derived(ctx.resizePreview)
+  let mainWidth = $state(0)
+  const shift = $derived(
+    resize?.dx === undefined ? undefined : `calc(${resize.dx}px * var(--resize-dir, 1))`,
+  )
 
   const saved = load('files', { order: { key: 'name', desc: false } as SortOrder })
   let order = $state<SortOrder>(
@@ -938,7 +944,14 @@
   })
 </script>
 
-<div class="files" bind:this={root}>
+<div
+  class="files"
+  class:previewing={!!resize}
+  class:sliding={resize?.dx !== undefined}
+  style:scale={resize?.inverse}
+  style:--resize-extra={resize ? `${RESIZE_OVERSCAN}px` : undefined}
+  bind:this={root}
+>
   <nav class="sidebar" aria-label={t.files.places}>
     <TitleBar bare />
     <div class="places">
@@ -1014,7 +1027,7 @@
   </nav>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="main" bind:this={main} oncontextmenu={onBlankMenu}>
+  <div class="main" bind:this={main} bind:clientWidth={mainWidth} oncontextmenu={onBlankMenu}>
     {#if pendingUpload}
       <!-- Files shared from another app on the phone (uploadToFiles). -->
       <div class="upbar" role="status">
@@ -1061,58 +1074,64 @@
         </button>
       </div>
       <h2 class="title" title={cwd ?? ''}>{title}</h2>
-      <button
-        class="tool"
-        aria-label={t.files.upload}
-        title="{titled(t.files.upload, 'files.upload')} · {titled(
-          t.files.uploadFolder,
-          'files.uploadFolder',
-        )}"
-        disabled={!canTransfer}
-        onclick={(e) => void pickAndUpload(e.altKey)}
+      <div
+        class="tools"
+        class:tight={resize?.dx !== undefined && mainWidth + resize.dx < 374}
+        style:translate={shift}
       >
-        <Icon name="upload" size={15} strokeWidth={2.2} />
-      </button>
-      <button
-        class="tool"
-        aria-label={t.files.download}
-        title={titled(t.files.download, 'files.download')}
-        disabled={!canTransfer || sel.paths.size === 0}
-        onclick={() => void download()}
-      >
-        <Icon name="download" size={15} strokeWidth={2.2} />
-      </button>
-      <button
-        class="tool"
-        class:on={settings.filesDetails}
-        aria-label={t.files.details.toggle}
-        aria-pressed={settings.filesDetails}
-        title={titled(t.files.details.toggle, 'files.details')}
-        onclick={() => settings.set('filesDetails', !settings.filesDetails)}
-      >
-        <Icon name="info" size={15} strokeWidth={2.2} />
-      </button>
-      <button
-        class="tool"
-        aria-label={t.files.refresh}
-        title={t.files.refresh}
-        disabled={!connected || loading}
-        onclick={() => reload()}
-      >
-        <Icon name="refresh" size={14} strokeWidth={2.2} />
-      </button>
-      <label class="search">
-        <Icon name="search" size={13} strokeWidth={2.2} />
-        <input
-          type="text"
-          placeholder={t.files.search}
-          aria-label={t.files.searchLabel}
-          bind:value={query}
-          bind:this={search}
-          oninput={() => query.trim() === '' && endSearch()}
-          onkeydown={onSearchKey}
-        />
-      </label>
+        <button
+          class="tool"
+          aria-label={t.files.upload}
+          title="{titled(t.files.upload, 'files.upload')} · {titled(
+            t.files.uploadFolder,
+            'files.uploadFolder',
+          )}"
+          disabled={!canTransfer}
+          onclick={(e) => void pickAndUpload(e.altKey)}
+        >
+          <Icon name="upload" size={15} strokeWidth={2.2} />
+        </button>
+        <button
+          class="tool"
+          aria-label={t.files.download}
+          title={titled(t.files.download, 'files.download')}
+          disabled={!canTransfer || sel.paths.size === 0}
+          onclick={() => void download()}
+        >
+          <Icon name="download" size={15} strokeWidth={2.2} />
+        </button>
+        <button
+          class="tool"
+          class:on={settings.filesDetails}
+          aria-label={t.files.details.toggle}
+          aria-pressed={settings.filesDetails}
+          title={titled(t.files.details.toggle, 'files.details')}
+          onclick={() => settings.set('filesDetails', !settings.filesDetails)}
+        >
+          <Icon name="info" size={15} strokeWidth={2.2} />
+        </button>
+        <button
+          class="tool"
+          aria-label={t.files.refresh}
+          title={t.files.refresh}
+          disabled={!connected || loading}
+          onclick={() => reload()}
+        >
+          <Icon name="refresh" size={14} strokeWidth={2.2} />
+        </button>
+        <label class="search">
+          <Icon name="search" size={13} strokeWidth={2.2} />
+          <input
+            type="text"
+            placeholder={t.files.search}
+            aria-label={t.files.searchLabel}
+            bind:value={query}
+            bind:this={search}
+            oninput={() => query.trim() === '' && endSearch()}
+            onkeydown={onSearchKey}
+          />
+        </label>
+      </div>
     </div>
 
     <!-- Tabs show from the second one on, as in Finder. -->
@@ -1220,6 +1239,8 @@
           <Empty icon="folder" title={query ? t.files.noMatch : t.files.empty} />
         {:else}
           <FileList
+            resizing={ctx.resizing}
+            resizeX={resize?.dx}
             {entries}
             {order}
             selection={sel}
@@ -1255,6 +1276,7 @@
       </div>
       {#if settings.filesDetails && connected && cwd !== null && !found}
         <DetailsPane
+          resizeX={resize?.dx}
           serverID={win.serverID}
           folder={cwd}
           count={visible.length}
@@ -1269,7 +1291,11 @@
       {/if}
     </div>
 
-    <nav class="pathbar" aria-label={t.files.path}>
+    <nav
+      class="pathbar"
+      aria-label={t.files.path}
+      style:translate={resize ? `0 ${resize.dy}px` : undefined}
+    >
       <div class="crumbs">
         <button
           class="crumb"
@@ -1292,20 +1318,22 @@
           </button>
         {/each}
       </div>
-      {#if flash}
-        <span class="count flash" role="status">{flash}</span>
-      {:else if busy.count > 0}
-        <button
-          class="count busy"
-          title={titled(t.transfers.open, 'files.transfers')}
-          onclick={() => openTransfers(win.serverID)}
-          >{t.files.transferring(busy.count, formatPct(busy.fraction * 100))}</button
-        >
-      {:else if many}
-        <span class="count">{t.files.selectedCount(sel.paths.size, pickedSize())}</span>
-      {:else if cwd !== null && connected}
-        <span class="count">{t.files.count(visible.length)}</span>
-      {/if}
+      <div class="status" style:translate={shift}>
+        {#if flash}
+          <span class="count flash" role="status">{flash}</span>
+        {:else if busy.count > 0}
+          <button
+            class="count busy"
+            title={titled(t.transfers.open, 'files.transfers')}
+            onclick={() => openTransfers(win.serverID)}
+            >{t.files.transferring(busy.count, formatPct(busy.fraction * 100))}</button
+          >
+        {:else if many}
+          <span class="count">{t.files.selectedCount(sel.paths.size, pickedSize())}</span>
+        {:else if cwd !== null && connected}
+          <span class="count">{t.files.count(visible.length)}</span>
+        {/if}
+      </div>
     </nav>
   </div>
 </div>
@@ -1363,6 +1391,78 @@
     flex: 1;
     min-height: 0;
     display: flex;
+    transform-origin: top left;
+  }
+
+  .files.previewing {
+    --resize-bg: var(--content-bg-solid);
+    will-change: scale;
+    background: var(--resize-bg);
+    box-shadow: 0 0 0 var(--resize-extra) var(--resize-bg);
+  }
+
+  /* Draw a few rows ahead of the bottom edge. Matching padding keeps
+     scrollTop stable even when the very last file is selected. */
+  .previewing .places {
+    margin-bottom: calc(-1 * var(--resize-extra));
+    padding-bottom: calc(10px + var(--resize-extra));
+  }
+
+  /* Keep the leading controls at their original coordinates. Only the tools
+     and status follow the trailing edge, without reflowing the two bars. */
+  .tools,
+  .status {
+    display: contents;
+  }
+
+  .sliding .toolbar,
+  .sliding .pathbar {
+    margin-inline-end: calc(-1 * var(--resize-extra));
+    padding-inline-end: calc(10px + var(--resize-extra));
+  }
+
+  .sliding .tools,
+  .sliding .status {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    flex: none;
+    margin-inline-start: auto;
+    background: var(--resize-bg);
+    box-shadow: 0 0 0 4px var(--resize-bg);
+    will-change: translate;
+  }
+
+  .sliding .tools .search {
+    flex: none;
+    width: 140px;
+  }
+
+  .previewing .tools.tight .search {
+    gap: 0;
+    min-width: 0;
+    width: 31px;
+    overflow: hidden;
+  }
+
+  .previewing .tools.tight .search :global(svg) {
+    flex: none;
+  }
+
+  .previewing .toolbar:has(.tight) .title {
+    visibility: hidden;
+  }
+
+  .previewing .pathbar {
+    will-change: translate;
+    position: relative;
+    z-index: 1;
+    background: var(--resize-bg);
+  }
+
+  :global([dir='rtl']) .files {
+    transform-origin: top right;
+    --resize-dir: -1;
   }
 
   .sidebar {
