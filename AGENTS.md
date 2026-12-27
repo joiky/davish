@@ -31,7 +31,7 @@ Everything must pass before you open a pull request. CI runs on Linux, macOS and
 
 ## Hard rules
 
-- After every completed change, build the desktop app and install it locally. On macOS, build the universal app, install it in `/Applications/Davish.app`, and verify the installed signature and executable against the build. Preserve user data and do not interrupt running sessions.
+- After every completed change, build, install and automatically restart Davish. On macOS, build the universal app, install it in `/Applications/Davish.app`, and verify the installed signature and executable against the build. After verification, gracefully quit the previous instance if running, wait for it to exit, then launch the installed app and verify the new process is running from that path. Preserve user data. Never force-quit or dismiss an unsaved-work prompt.
 - **Never run anything against a real server** while developing. Use the test sshd in Docker.
 - **No secrets** (passwords, passphrases, keys, tokens) in logs, config files, test fixtures, commits or error messages.
 - **No shell strings built from input.** Quote every argument with `internal/shellx.Quote`.
